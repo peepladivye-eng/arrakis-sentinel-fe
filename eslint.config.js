@@ -81,4 +81,10 @@ export default tseslint.config(
       'arrakis/no-color-literals': 'off',
     },
   },
+  {
+    files: ['**/*.kit.tsx', '**/*.lab.tsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 );
