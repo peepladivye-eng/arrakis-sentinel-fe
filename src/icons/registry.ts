@@ -1,3 +1,7 @@
+import { createElement, type ComponentType, type SVGProps } from 'react';
+
+export type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+
 export type IconName =
   | 'play'
   | 'pause'
@@ -10,54 +14,82 @@ export type IconName =
   | 'layers'
   | 'close';
 
-export interface IconDefinition {
+interface ParsedIcon {
   viewBox: string;
   paths: readonly string[];
 }
 
-export const iconRegistry: Record<IconName, IconDefinition> = {
-  play: {
-    viewBox: '0 0 16 16',
-    paths: ['M4 3l9 5-9 5V3z'],
-  },
-  pause: {
-    viewBox: '0 0 16 16',
-    paths: ['M4 3h3v10H4z', 'M9 3h3v10H9z'],
-  },
-  'shield-check': {
-    viewBox: '0 0 16 16',
-    paths: ['M8 1.5l5 2v4.2c0 3.1-2.1 5.6-5 6.8-2.9-1.2-5-3.7-5-6.8V3.5l5-2z', 'M5.7 8.1l1.6 1.6 3-3.2'],
-  },
-  'shield-x': {
-    viewBox: '0 0 16 16',
-    paths: [
-      'M8 1.5l5 2v4.2c0 3.1-2.1 5.6-5 6.8-2.9-1.2-5-3.7-5-6.8V3.5l5-2z',
-      'M6 6l4 4',
-      'M10 6l-4 4',
-    ],
-  },
-  'alert-triangle': {
-    viewBox: '0 0 16 16',
-    paths: ['M8 2L1.8 13.5h12.4L8 2z', 'M8 6.5v3.5', 'M8 11.7v.3'],
-  },
-  water: {
-    viewBox: '0 0 16 16',
-    paths: ['M8 2C5.2 6 3.5 8.1 3.5 10.2a4.5 4.5 0 0 0 9 0C12.5 8.1 10.8 6 8 2z'],
-  },
-  spice: {
-    viewBox: '0 0 16 16',
-    paths: ['M8 2l5 6-5 6-5-6 5-6z'],
-  },
-  activity: {
-    viewBox: '0 0 16 16',
-    paths: ['M1.5 8h3l2-4.5 3 9 2-4.5h3'],
-  },
-  layers: {
-    viewBox: '0 0 16 16',
-    paths: ['M8 2l6 3.2L8 8.4 2 5.2 8 2z', 'M2 8.4l6 3.2 6-3.2', 'M2 11.2L8 14.4l6-3.2'],
-  },
-  close: {
-    viewBox: '0 0 16 16',
-    paths: ['M4 4l8 8', 'M12 4l-8 8'],
-  },
-};
+const rawIcons = import.meta.glob<string>('./svg/*.svg', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+});
+
+function extractViewBox(svgRaw: string): string {
+  const match = svgRaw.match(/viewBox=["']([^"']+)["']/i);
+  return match?.[1] ?? '0 0 16 16';
+}
+
+function extractPathData(svgRaw: string): string[] {
+  const matches = svgRaw.matchAll(/<path[^>]*\bd=["']([^"']+)["'][^>]*\/?>/gi);
+  return Array.from(matches, (m) => m[1] ?? '').filter((d) => d.length > 0);
+}
+
+function fileStem(filePath: string): string {
+  const base = filePath.split('/').pop() ?? filePath;
+  return base.replace(/\.svg$/i, '');
+}
+
+const parsedEntries: Array<[string, ParsedIcon]> = Object.entries(rawIcons)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([filePath, svgRaw]) => [
+    fileStem(filePath),
+    { viewBox: extractViewBox(svgRaw), paths: extractPathData(svgRaw) },
+  ]);
+
+const parsedByName: Readonly<Record<string, ParsedIcon>> = Object.fromEntries(parsedEntries);
+
+function renderParsedIcon(name: string, parsed: ParsedIcon, props: SVGProps<SVGSVGElement>) {
+  return createElement(
+    'svg',
+    {
+      viewBox: parsed.viewBox,
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 1.5,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'data-icon': name,
+      ...props,
+    },
+    parsed.paths.map((d, idx) => createElement('path', { key: idx, d })),
+  );
+}
+
+function createIconComponent(name: string, parsed: ParsedIcon): IconComponent {
+  function SvgIcon(props: SVGProps<SVGSVGElement>) {
+    return renderParsedIcon(name, parsed, props);
+  }
+  SvgIcon.displayName = `Icon(${name})`;
+  return SvgIcon;
+}
+
+export const iconRegistry: Readonly<Record<string, IconComponent>> = Object.fromEntries(
+  parsedEntries.map(([name, parsed]) => [name, createIconComponent(name, parsed)]),
+);
+
+export const iconNames: readonly string[] = Object.keys(iconRegistry);
+
+export function getIcon(name: IconName | string): IconComponent | undefined {
+  return iconRegistry[name];
+}
+
+export interface RegistryIconProps extends SVGProps<SVGSVGElement> {
+  name: IconName | string;
+}
+
+export function RegistryIcon({ name, ...props }: RegistryIconProps) {
+  const parsed = parsedByName[name];
+  if (!parsed) return null;
+  return renderParsedIcon(name, parsed, props);
+}

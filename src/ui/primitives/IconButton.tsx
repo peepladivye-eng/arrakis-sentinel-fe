@@ -1,4 +1,4 @@
-import { iconRegistry, type IconName } from '../../icons/registry';
+import { RegistryIcon, type IconName } from '../../icons/registry';
 
 export type IconButtonVariant = 'ghost' | 'surface' | 'accent';
 export type IconButtonSize = 'sm' | 'md';
@@ -35,7 +35,6 @@ export function IconButton({
   onClick,
   className = '',
 }: IconButtonProps) {
-  const iconDef = iconRegistry[icon];
   const activeClass = active ? 'ring-1 ring-spice text-spice border-spice/60' : '';
 
   return (
@@ -48,18 +47,7 @@ export function IconButton({
       onClick={onClick}
       className={`inline-flex items-center justify-center rounded border transition-colors duration-fast ease-out disabled:cursor-not-allowed disabled:opacity-40 ${variantClasses[variant]} ${sizeClasses[size]} ${activeClass} ${className}`.trim()}
     >
-      <svg
-        aria-hidden="true"
-        viewBox={iconDef.viewBox}
-        className="h-4 w-4 fill-none stroke-current"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {iconDef.paths.map((d, idx) => (
-          <path key={idx} d={d} />
-        ))}
-      </svg>
+      <RegistryIcon name={icon} aria-hidden="true" className="h-4 w-4" />
     </button>
   );
 }

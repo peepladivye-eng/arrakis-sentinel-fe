@@ -1,4 +1,4 @@
-export const copy = {
+export const shellCopy = {
   app: {
     title: 'Arrakis Sentinel',
     mockBadge: 'MOCK DATA',
@@ -6,6 +6,7 @@ export const copy = {
     roleLabel: 'ROLE',
     placeholderHint: 'Scaffold placeholder panel',
     kitLinkLabel: 'Component Kit',
+    labLinkLabel: '3D Lab',
   },
   roles: {
     planner: 'Planner',
@@ -26,8 +27,9 @@ export const copy = {
   },
   kit: {
     heading: 'Primitive Component Kit',
-    subheading: 'Dev-only fixture showcase styled exclusively from design tokens.',
+    subheading: 'Dev-only fixture showcase collected automatically from *.kit.tsx modules.',
     backLabel: 'Back to Shell',
+    empty: 'No *.kit.tsx entries discovered.',
     sections: {
       panel: 'Panel',
       stat: 'Stat',
@@ -40,9 +42,15 @@ export const copy = {
       iconButton: 'IconButton',
     },
   },
+  lab: {
+    heading: '3D Scene Lab',
+    subheading: 'Dev-only 3D scene fixtures collected automatically from *.lab.tsx modules.',
+    backLabel: 'Back to Shell',
+    empty: 'No *.lab.tsx entries discovered.',
+  },
   scene: {
     canvasLabel: 'Arrakis Sentinel 3D viewport',
   },
 } as const;
 
-export type CopyDictionary = typeof copy;
+export default shellCopy;

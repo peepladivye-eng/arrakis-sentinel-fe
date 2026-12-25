@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { iconRegistry, type IconName } from '../../icons/registry';
+import { RegistryIcon, type IconName } from '../../icons/registry';
 
 export type BadgeTone = 'neutral' | 'spice' | 'water' | 'trust' | 'warn' | 'threat';
 
@@ -20,26 +20,11 @@ const toneClasses: Record<BadgeTone, string> = {
 };
 
 export function Badge({ tone = 'neutral', icon, children, className = '' }: BadgeProps) {
-  const iconDef = icon ? iconRegistry[icon] : undefined;
-
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs font-medium uppercase tracking-wider ${toneClasses[tone]} ${className}`.trim()}
     >
-      {iconDef && (
-        <svg
-          aria-hidden="true"
-          viewBox={iconDef.viewBox}
-          className="h-3 w-3 shrink-0 fill-none stroke-current"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {iconDef.paths.map((d, idx) => (
-            <path key={idx} d={d} />
-          ))}
-        </svg>
-      )}
+      {icon && <RegistryIcon name={icon} aria-hidden="true" className="h-3 w-3 shrink-0" />}
       <span>{children}</span>
     </span>
   );

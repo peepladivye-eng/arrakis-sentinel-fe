@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import type { Mesh } from 'three';
-import { copy } from '../config/copy.en';
+import { copy } from '../config/copy';
 import { getSceneColor, sceneConfig } from './scene.config';
 
 interface FlatGroundPlaneProps {
