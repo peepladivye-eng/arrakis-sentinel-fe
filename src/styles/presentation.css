@@ -1,0 +1,55 @@
+/* Presentation mode (120% scale, higher contrast) driven solely by token variables. */
+
+:root {
+  --presentation-scale: 1.2;
+}
+
+[data-presentation='true'] {
+  font-size: calc(var(--text-min) * var(--presentation-scale));
+  --panel-bg: var(--surface-1);
+  --panel-border: var(--text-dim);
+}
+
+[data-presentation='true'] body,
+[data-presentation='true'] #root {
+  font-size: calc(var(--text-min) * var(--presentation-scale));
+}
+
+[data-presentation='true'] .text-xs {
+  font-size: calc(var(--text-min) * var(--presentation-scale));
+  line-height: calc(var(--text-min) * var(--presentation-scale) * 1.35);
+}
+
+[data-presentation='true'] [data-testid^='panel-'],
+[data-presentation='true'] .presentation-surface {
+  background-color: var(--panel-bg);
+  border-color: var(--panel-border);
+  border-width: var(--panel-border-width);
+  border-radius: var(--radius-panel);
+  color: var(--text);
+  zoom: var(--presentation-scale);
+}
+
+[data-presentation='true'] .presentation-surface--unzoomed {
+  zoom: 1;
+}
+
+[data-presentation='true'] button:focus-visible,
+[data-presentation='true'] input:focus-visible,
+[data-presentation='true'] [role='button']:focus-visible {
+  outline: 2px solid var(--spice);
+  outline-offset: 2px;
+}
+
+[data-presentation='true'] [data-presentation-accent='true'] {
+  border-color: var(--spice);
+  color: var(--spice);
+  background-color: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-presentation='true'] * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
