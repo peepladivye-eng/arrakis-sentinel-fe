@@ -6,6 +6,12 @@
 
 export type PolicyName = 'baseline' | 'sentinel_no_trust' | 'sentinel_full';
 
+export const POLICY_NAMES: readonly PolicyName[] = [
+  'baseline',
+  'sentinel_no_trust',
+  'sentinel_full',
+] as const;
+
 export type EntityStatus = 'ok' | 'degraded' | 'quarantined' | 'lost';
 
 export type EntityKind =
@@ -171,6 +177,8 @@ export interface TapeMeta {
   ticks: number;
   tape_hash: string;
   contract_version: string;
+  label?: string;
+  mock?: boolean;
 }
 
 export interface Tape {
