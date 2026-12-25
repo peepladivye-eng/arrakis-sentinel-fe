@@ -1,0 +1,86 @@
+export type RegionId = 'top' | 'left' | 'right' | 'bottom' | 'floating' | 'overlay';
+
+export type PanelId =
+  | 'top-bar'
+  | 'threat-oracle'
+  | 'water-ledger'
+  | 'integrity'
+  | 'timeline'
+  | 'event-dock'
+  | 'entity-card'
+  | 'impact'
+  | 'field-unit'
+  | 'action-log';
+
+export interface PanelPlacement {
+  id: PanelId;
+  order: number;
+  widthPx?: number;
+  heightPx?: number;
+  heightFraction?: number;
+}
+
+export interface RegionConfig {
+  id: RegionId;
+  widthPx?: number;
+  heightPx?: number;
+  visible: boolean;
+  panels: readonly PanelPlacement[];
+}
+
+export interface LayoutConfig {
+  referenceWidthPx: number;
+  referenceHeightPx: number;
+  regions: Record<RegionId, RegionConfig>;
+}
+
+/**
+ * 1920x1080 layout configuration matching docs/PLAN.md section 7.
+ * All panel placement is data (AGENTS.md F2).
+ */
+export const layoutConfig: LayoutConfig = {
+  referenceWidthPx: 1920,
+  referenceHeightPx: 1080,
+  regions: {
+    top: {
+      id: 'top',
+      heightPx: 56,
+      visible: true,
+      panels: [{ id: 'top-bar', order: 0, heightPx: 56 }],
+    },
+    left: {
+      id: 'left',
+      widthPx: 340,
+      visible: true,
+      panels: [
+        { id: 'threat-oracle', order: 0, heightFraction: 0.45 },
+        { id: 'water-ledger', order: 1, heightFraction: 0.55 },
+      ],
+    },
+    right: {
+      id: 'right',
+      widthPx: 360,
+      visible: true,
+      panels: [{ id: 'integrity', order: 0, heightFraction: 1 }],
+    },
+    bottom: {
+      id: 'bottom',
+      heightPx: 120,
+      visible: true,
+      panels: [{ id: 'timeline', order: 0, heightPx: 120 }],
+    },
+    floating: {
+      id: 'floating',
+      visible: true,
+      panels: [{ id: 'event-dock', order: 0, widthPx: 360, heightPx: 88 }],
+    },
+    overlay: {
+      id: 'overlay',
+      visible: false,
+      panels: [
+        { id: 'entity-card', order: 0, widthPx: 320 },
+        { id: 'impact', order: 1, widthPx: 640 },
+      ],
+    },
+  },
+};
