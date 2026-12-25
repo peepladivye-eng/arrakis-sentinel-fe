@@ -73,7 +73,7 @@ describe('glob registries', () => {
   });
 
   it('config index collects *.config.ts modules', () => {
-    expect(configModuleKeys).toEqual(['keymap', 'quality', 'runtime']);
+    expect(configModuleKeys).toEqual(['keymap', 'quality', 'runtime', 'terrain']);
   });
 
   it('kit and lab pages collect primitives.kit.tsx and placeholder.lab.tsx', () => {
