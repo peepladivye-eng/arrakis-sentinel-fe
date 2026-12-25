@@ -1,0 +1,17 @@
+{
+  "mode": "yolo",
+  "granularity": "coarse",
+  "parallelization": true,
+  "commit_docs": true,
+  "model_profile": "balanced",
+  "git": {
+    "branching_strategy": "none"
+  },
+  "workflow": {
+    "research": false,
+    "plan_check": true,
+    "verifier": true,
+    "compact_content": false,
+    "nyquist_validation": false
+  }
+}
