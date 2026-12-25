@@ -1,0 +1,39 @@
+/* GENERATED FILE - DO NOT EDIT. Source: src/theme/tokens.json via scripts/build-tokens.ts */
+:root {
+  --bg: #0B0907;
+  --bg-rgb: 11 9 7;
+  --surface-1: #14100C;
+  --surface-1-rgb: 20 16 12;
+  --surface-2: #1C1611;
+  --surface-2-rgb: 28 22 17;
+  --line: #2B221A;
+  --line-rgb: 43 34 26;
+  --text: #EDE3D3;
+  --text-rgb: 237 227 211;
+  --text-dim: #A39684;
+  --text-dim-rgb: 163 150 132;
+  --spice: #E8923A;
+  --spice-rgb: 232 146 58;
+  --water: #5BC0E8;
+  --water-rgb: 91 192 232;
+  --trust: #3FD1A5;
+  --trust-rgb: 63 209 165;
+  --warn: #F2C14E;
+  --warn-rgb: 242 193 78;
+  --threat: #E5484D;
+  --threat-rgb: 229 72 77;
+  --panel-bg: rgba(20, 16, 12, 0.82);
+  --panel-border: rgba(237, 227, 211, 0.08);
+  --panel-opacity: 0.82;
+  --panel-blur: 14px;
+  --panel-border-width: 1px;
+  --radius-panel: 12px;
+  --space-margin: 16px;
+  --motion-fast: 180ms;
+  --motion-base: 240ms;
+  --motion-slow: 400ms;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --text-min: 12px;
+}
