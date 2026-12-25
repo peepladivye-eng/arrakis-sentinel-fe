@@ -40,6 +40,12 @@ None yet.
 
 None yet.
 
+## Quick Tasks Completed
+
+| Task | Date | Status | Summary |
+|------|------|--------|---------|
+| FE-0b Conflict-free registries and stream rules | 2026-12-25 | Complete | `.planning/quick/20261225-fe-0b-registries/SUMMARY.md` |
+
 ## Session Continuity
 
 Last session: 2026-12-25

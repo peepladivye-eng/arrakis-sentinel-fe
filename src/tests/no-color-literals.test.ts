@@ -7,7 +7,7 @@ const srcDir = path.join(rootDir, 'src');
 
 const ALLOWED_RELATIVE_PATHS = new Set([path.join('src', 'styles', 'tokens.css')]);
 const ALLOWED_PREFIXES = [path.join('src', 'theme') + path.sep];
-const SCAN_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.css']);
+const SCAN_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.css', '.svg']);
 
 const HEX_COLOR_RE = /#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g;
 const FUNC_COLOR_RE = /\b(?:rgba?|hsla?)\s*\(/gi;
