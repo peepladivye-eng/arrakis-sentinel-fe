@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "tsc --noEmit && eslint . && vitest run",
-    "bench:calls": "node -e \"console.log('bench:calls placeholder - implemented in later phase')\"",
+    "bench:calls": "node scripts/bench-calls.ts",
     "format": "prettier --write .",
     "test:e2e": "playwright test"
   },
