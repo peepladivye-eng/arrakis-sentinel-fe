@@ -1,4 +1,4 @@
-import { copy } from '../../config/copy.en';
+import { copy } from '../../config/copy';
 import { Badge, Panel } from '../primitives';
 
 export interface PanelComponentProps {
@@ -8,10 +8,7 @@ export interface PanelComponentProps {
 }
 
 export function PlaceholderPanel({ panelId }: PanelComponentProps) {
-  const title =
-    panelId in copy.panels
-      ? copy.panels[panelId as keyof typeof copy.panels]
-      : panelId;
+  const title = copy.panels[panelId] ?? panelId;
 
   return (
     <Panel title={title} data-testid={`panel-${panelId}`} className="h-full w-full">
