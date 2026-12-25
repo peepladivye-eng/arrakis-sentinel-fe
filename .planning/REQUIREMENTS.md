@@ -55,19 +55,19 @@ Deferred until subsequent phases are added to the roadmap:
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SCAF-01 | Phase 1 | Pending |
-| SCAF-02 | Phase 1 | Pending |
-| SCAF-03 | Phase 1 | Pending |
-| TOKN-01 | Phase 1 | Pending |
-| TOKN-02 | Phase 1 | Pending |
-| TOKN-03 | Phase 1 | Pending |
-| TOKN-04 | Phase 1 | Pending |
-| LAYO-01 | Phase 1 | Pending |
-| PRIM-01 | Phase 1 | Pending |
-| KIT-01 | Phase 1 | Pending |
-| SCEN-01 | Phase 1 | Pending |
-| MOCK-01 | Phase 1 | Pending |
-| DOCS-01 | Phase 1 | Pending |
+| SCAF-01 | Phase 1 | Complete |
+| SCAF-02 | Phase 1 | Complete |
+| SCAF-03 | Phase 1 | Complete |
+| TOKN-01 | Phase 1 | Complete |
+| TOKN-02 | Phase 1 | Complete |
+| TOKN-03 | Phase 1 | Complete |
+| TOKN-04 | Phase 1 | Complete |
+| LAYO-01 | Phase 1 | Complete |
+| PRIM-01 | Phase 1 | Complete |
+| KIT-01 | Phase 1 | Complete |
+| SCEN-01 | Phase 1 | Complete |
+| MOCK-01 | Phase 1 | Complete |
+| DOCS-01 | Phase 1 | Complete |
 
 **Coverage:**
 - v1 requirements: 13 total

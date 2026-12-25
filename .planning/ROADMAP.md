@@ -9,7 +9,7 @@ Single-phase scaffold establishing the standalone, token-driven 3D command-cente
 **Phase Numbering:**
 - Integer phases (1, 2, ...): Planned milestone work
 
-- [ ] **Phase 1: Scaffold** — Standalone token-driven frontend scaffold, primitives, `/kit`, blank 3D scene, mock tick, CI, and contract doc
+- [x] **Phase 1: Scaffold** — Standalone token-driven frontend scaffold, primitives, `/kit`, blank 3D scene, mock tick, CI, and contract doc
 
 ## Phase Details
 
@@ -26,7 +26,7 @@ Single-phase scaffold establishing the standalone, token-driven 3D command-cente
 **Plans**: 1 plan
 
 Plans:
-- [ ] 01-01: Execute complete frontend scaffold per requirements 1–12 and AGENTS.md rules F1–F15
+- [x] 01-01: Execute complete frontend scaffold per requirements 1–12 and AGENTS.md rules F1–F15
 
 ## Progress
 
@@ -35,4 +35,4 @@ Single phase: 1
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Scaffold | 0/1 | Not started | - |
+| 1. Scaffold | 1/1 | Complete | 2026-12-25 |
