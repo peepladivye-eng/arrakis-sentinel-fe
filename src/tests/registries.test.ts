@@ -73,7 +73,10 @@ describe('glob registries', () => {
   });
 
   it('config index collects *.config.ts modules', () => {
-    expect(configModuleKeys).toEqual(['keymap', 'quality', 'runtime']);
+    const diskConfigs = findFiles(path.join(rootDir, 'src', 'config'), '.config.ts')
+      .map((f) => path.basename(f, '.config.ts'))
+      .sort((a, b) => a.localeCompare(b));
+    expect(configModuleKeys).toEqual(diskConfigs);
   });
 
   it('kit and lab pages collect primitives.kit.tsx and placeholder.lab.tsx', () => {
