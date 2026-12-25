@@ -58,3 +58,13 @@ F14. Small commits, Conventional Commits, one concern per commit.
 
 F15. No CDN calls at runtime. Fonts and assets are self-hosted.
 
+Stream rules
+S1.  Stay inside your owned folders; notes for others go in docs/<stream>-NOTES.md.
+S2.  Presentational components take typed props with their own local types. They never
+     import the store or Snapshot. Only src/connect/ does.
+S3.  Register with panel.meta.ts, *.kit.tsx, *.lab.tsx, copy/*.en.ts and icons/svg/
+     files. Never edit a shared registry.
+S4.  Every component ships with a kit or lab entry that uses seeded fixtures, no
+     Math.random.
+S5.  Done means npm run check passes plus the stream's own tests.
+
