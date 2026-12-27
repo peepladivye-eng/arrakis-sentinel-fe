@@ -71,6 +71,7 @@ export class TapeValidationError extends Error {
     return {
       code: this.code,
       message: this.message,
+      ...(this.path !== undefined ? { path: this.path } : {}),
       ...(this.tapeVersion !== undefined ? { tapeVersion: this.tapeVersion } : {}),
       ...(this.expectedMajor !== undefined ? { expectedMajor: this.expectedMajor } : {}),
     };

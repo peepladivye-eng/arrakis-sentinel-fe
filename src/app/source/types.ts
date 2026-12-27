@@ -41,6 +41,7 @@ export type SourceErrorCode =
 export interface SourceError {
   code: SourceErrorCode;
   message: string;
+  path?: string;
   tapeVersion?: string;
   expectedMajor?: number;
 }
@@ -75,6 +76,9 @@ export interface SnapshotSource {
   onStatus?(listener: StatusListener): () => void;
   onError?(listener: ErrorListener): () => void;
   getBounds?(): TapeBounds | null;
+  getMeta?(): TapeMeta | null;
+  getWorld?(): Record<string, unknown> | null;
+  getFrames?(): readonly Snapshot[];
   getStatus?(): SourceStatus;
   getError?(): SourceError | null;
 }

@@ -4,6 +4,8 @@ export interface SourceErrorBannerProps {
   title: string;
   code: string;
   message: string;
+  path?: string;
+  pathLabel?: string;
   tapeVersion?: string;
   expectedMajor?: number;
   expectedVersionLabel?: string;
@@ -21,6 +23,8 @@ export function SourceErrorBanner({
   title,
   code,
   message,
+  path,
+  pathLabel = 'FIELD PATH',
   tapeVersion,
   expectedMajor,
   expectedVersionLabel = 'EXPECTED MAJOR',
@@ -38,8 +42,13 @@ export function SourceErrorBanner({
         className="border-threat/50"
       >
         <p className="text-sm text-text">{message}</p>
-        {(tapeVersion !== undefined || expectedMajor !== undefined) && (
+        {(path !== undefined || tapeVersion !== undefined || expectedMajor !== undefined) && (
           <div className="mt-2 flex flex-wrap gap-2 font-mono text-xs text-text-dim">
+            {path !== undefined && (
+              <span data-testid="source-error-path">
+                {pathLabel}: {path}
+              </span>
+            )}
             {tapeVersion !== undefined && (
               <span data-testid="source-error-tape-version">
                 {tapeVersionLabel}: {tapeVersion}

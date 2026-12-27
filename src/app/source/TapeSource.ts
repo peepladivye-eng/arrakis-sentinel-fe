@@ -302,6 +302,14 @@ export class TapeSource implements SnapshotSource {
     return this.tape?.meta ?? null;
   }
 
+  getWorld(): Record<string, unknown> | null {
+    return this.tape?.world ?? null;
+  }
+
+  getFrames(): readonly Snapshot[] {
+    return this.tape?.frames ?? [];
+  }
+
   getStatus(): SourceStatus {
     return this.status;
   }
