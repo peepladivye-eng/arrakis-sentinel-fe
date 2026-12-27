@@ -1,6 +1,6 @@
 import type { PanelId, RegionId } from '../../../../layout/layout.config';
-import { PlaceholderPanel } from '../../PlaceholderPanel';
+import { ImpactAdapter } from '../../../../connect/panels/extra/ImpactAdapter';
 
 export const id: PanelId = 'impact';
-export const component = PlaceholderPanel;
+export const component = ImpactAdapter;
 export const allowedRegions: readonly RegionId[] = ['overlay'];
