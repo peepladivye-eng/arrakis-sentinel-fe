@@ -4,7 +4,15 @@ import { Badge, Chip, Panel } from '../ui/primitives';
 import { labEntries } from './labRegistry';
 
 export function LabPage() {
-  const [selectedId, setSelectedId] = useState<string>(() => labEntries[0]?.id ?? '');
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const requested = new URLSearchParams(window.location.search).get('lab');
+      if (requested && labEntries.some((entry) => entry.id === requested)) {
+        return requested;
+      }
+    }
+    return labEntries[0]?.id ?? '';
+  });
   const activeEntry = labEntries.find((entry) => entry.id === selectedId) ?? labEntries[0];
   const ActiveScene = activeEntry?.component;
 
