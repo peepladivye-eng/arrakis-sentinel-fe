@@ -1,3 +1,5 @@
+import { worldConfig } from '../../config/world.config';
+
 export type Vec3Tuple = readonly [number, number, number];
 
 export interface CameraKeyframe {
@@ -27,8 +29,11 @@ export interface OrbitControlLimits {
   readonly defaultTarget: Vec3Tuple;
   readonly minDistance: number;
   readonly maxDistance: number;
+  readonly minHeightAboveGround: number;
   readonly minPolarAngleRad: number;
   readonly maxPolarAngleRad: number;
+  readonly near: number;
+  readonly far: number;
   readonly enableDamping: boolean;
   readonly dampingFactor: number;
   readonly panLimit: number;
@@ -49,13 +54,16 @@ export const cameraPathsConfig: {
   limits: {
     defaultPosition: [0, 34, 48],
     defaultTarget: [0, 2, 0],
-    minDistance: 12,
-    maxDistance: 96,
-    minPolarAngleRad: 0.22,
-    maxPolarAngleRad: 1.38,
+    minDistance: worldConfig.camera.minDistance,
+    maxDistance: worldConfig.camera.maxDistance,
+    minHeightAboveGround: worldConfig.camera.minHeightAboveGround,
+    minPolarAngleRad: worldConfig.camera.minPolarAngleRad,
+    maxPolarAngleRad: worldConfig.camera.maxPolarAngleRad,
+    near: worldConfig.camera.near,
+    far: worldConfig.camera.far,
     enableDamping: true,
     dampingFactor: 0.06,
-    panLimit: 28,
+    panLimit: worldConfig.camera.panLimit,
     flightDurationSec: 1.5,
     shakeDurationSec: 0.2,
     shakeAmplitudeRatio: 0.003,

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { OrbitControls } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
-import { Vector3 } from 'three';
+import { useFrame, useThree } from '@react-three/fiber';
+import { PerspectiveCamera, Vector3 } from 'three';
 import {
   cameraPathsConfig,
   type CameraKeyframe,
@@ -20,6 +20,8 @@ export interface CameraRigProps {
   flyToRef?: { current: { position: Vec3Tuple; target: Vec3Tuple } | null };
   /** Disables camera shake and animated flights when prefers-reduced-motion is enabled. */
   reducedMotion?: boolean;
+  /** Optional world-XZ terrain height lookup used to enforce `limits.minHeightAboveGround`. */
+  sampleWorldHeight?: (worldX: number, worldZ: number) => number;
   /** Called once when the user manually orbits/zooms/pans. */
   onUserInteract?: () => void;
 }
@@ -86,9 +88,11 @@ export function CameraRig({
   shakeRef,
   flyToRef,
   reducedMotion = false,
+  sampleWorldHeight,
   onUserInteract,
 }: CameraRigProps) {
   const { limits } = cameraPathsConfig;
+  const { camera: activeCamera } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
   const pathTimeRef = useRef<number>(0);
   const desiredPosRef = useRef<Vector3>(new Vector3(...limits.defaultPosition));
@@ -103,6 +107,14 @@ export function CameraRig({
   useEffect(() => {
     pathTimeRef.current = 0;
   }, [activePathId, demoMode]);
+
+  useEffect(() => {
+    if (activeCamera instanceof PerspectiveCamera) {
+      activeCamera.near = limits.near;
+      activeCamera.far = limits.far;
+      activeCamera.updateProjectionMatrix();
+    }
+  }, [activeCamera, limits.near, limits.far]);
 
   useFrame((state, rawDelta) => {
     const controls = controlsRef.current;
@@ -154,6 +166,15 @@ export function CameraRig({
 
     // Clamp manual pan within the desert arena
     clampPanTarget(controls.target, limits.panLimit);
+
+    // Keep camera above ground using world.config limit
+    const groundY = sampleWorldHeight
+      ? sampleWorldHeight(camera.position.x, camera.position.z)
+      : 0;
+    const minY = groundY + limits.minHeightAboveGround;
+    if (camera.position.y < minY) {
+      camera.position.y = minY;
+    }
 
     // Optional deterministic brief camera shake (disabled under reduced motion)
     if (shakeRef && shakeRef.current > 0) {
