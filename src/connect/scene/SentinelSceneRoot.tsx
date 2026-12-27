@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ACESFilmicToneMapping } from 'three';
 import type { Snapshot } from '../../api/types';
 import { copy } from '../../config/copy';
 import { qualityConfig, type QualityTierName } from '../../config/quality.config';
 import { terrainConfig } from '../../config/terrain.config';
+import { worldConfig } from '../../config/world.config';
 import { CameraRig } from '../../scene/camera/CameraRig';
 import { cameraPathsConfig } from '../../scene/camera/cameraPaths.config';
 import { Entities } from '../../scene/entities/Entities';
@@ -22,6 +23,13 @@ import { PostFX } from '../../scene/post/PostFX';
 import { DevStatsOverlay, QualityMonitor } from '../../scene/post/QualityController';
 import { createInitialRenderStats, type RenderStatsSnapshot } from '../../scene/post/qualityState';
 import { Terrain, TerrainLighting } from '../../scene/terrain/Terrain';
+import {
+  createDefaultWorldEnv,
+  createDisturbanceBuffer,
+  type DisturbanceRef,
+  type WorldEnvRef,
+} from '../../scene/world/types';
+import { shouldRenderLegacyTerrain, World } from '../../scene/world/World';
 import type { ConnectRuntime } from '../runtime';
 import {
   createTerrainHeightSampler,
@@ -33,6 +41,11 @@ import {
   mapThumpersToView,
   mapWormRipplesToView,
 } from './adapters';
+import {
+  createWorldStormCache,
+  updateDisturbancesFromSnapshot,
+  updateWorldEnvFromSnapshot,
+} from './worldAdapter';
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState<boolean>(() => {
@@ -54,11 +67,26 @@ function usePrefersReducedMotion(): boolean {
 /**
  * Headless ref reader inside <Canvas>: reads frame refs inside useFrame with zero React re-renders (F9).
  */
-function FrameRefBridge({ runtime, reducedMotion }: { runtime: ConnectRuntime; reducedMotion: boolean }) {
+function FrameRefBridge({
+  runtime,
+  reducedMotion,
+  worldEnvRef,
+  disturbanceRef,
+}: {
+  runtime: ConnectRuntime;
+  reducedMotion: boolean;
+  worldEnvRef: WorldEnvRef;
+  disturbanceRef: DisturbanceRef;
+}) {
   const lastAlertCountRef = useRef<number>(0);
+  const stormCacheRef = useRef(createWorldStormCache());
 
-  useFrame(() => {
+  useFrame((state) => {
     const frame = runtime.store.getFrame();
+    const timeSec = reducedMotion ? 0 : state.clock.elapsedTime;
+    updateWorldEnvFromSnapshot(worldEnvRef, frame, timeSec, stormCacheRef.current);
+    updateDisturbancesFromSnapshot(disturbanceRef, frame, stormCacheRef.current);
+
     if (!frame) return;
 
     // Trigger a brief deterministic shake only when a new critical alert arrives.
@@ -124,6 +152,17 @@ function ConnectedSceneContent({
     [terrainGrids],
   );
 
+  const sampleWorldHeight = useCallback(
+    (worldX: number, worldZ: number): number => {
+      const half = terrainConfig.grid.sourceSize * 0.5;
+      return sampleHeight(worldX + half, worldZ + half);
+    },
+    [sampleHeight],
+  );
+
+  const worldEnvRef = useRef(createDefaultWorldEnv());
+  const disturbanceRef = useRef(createDisturbanceBuffer(worldConfig.disturbance.maxSources));
+
   useEffect(() => {
     runtime.setTerrainSampler(sampleHeight);
   }, [runtime, sampleHeight]);
@@ -144,18 +183,36 @@ function ConnectedSceneContent({
   };
 
   const tierSettings = qualityConfig[qualityTier];
+  const renderLegacyTerrain =
+    !worldConfig.enabled || shouldRenderLegacyTerrain(worldConfig.useLegacyTerrain);
 
   return (
     <>
-      <TerrainLighting config={terrainConfig} shadowsEnabled />
-      <Terrain
-        heights={terrainGrids.heights}
-        dune={terrainGrids.dune}
-        rock={terrainGrids.rock}
-        spice={terrainGrids.spice}
-        config={terrainConfig}
-        reducedMotion={reducedMotion}
-      />
+      {renderLegacyTerrain ? (
+        <>
+          <TerrainLighting config={terrainConfig} shadowsEnabled />
+          <Terrain
+            heights={terrainGrids.heights}
+            dune={terrainGrids.dune}
+            rock={terrainGrids.rock}
+            spice={terrainGrids.spice}
+            config={terrainConfig}
+            reducedMotion={reducedMotion}
+          />
+        </>
+      ) : null}
+      {worldConfig.enabled ? (
+        <World
+          grids={terrainGrids}
+          envRef={worldEnvRef}
+          disturbanceRef={disturbanceRef}
+          qualityTier={qualityTier}
+          useLegacyTerrain={worldConfig.useLegacyTerrain}
+          bloomEnabled={tierSettings.bloom}
+          reducedMotion={reducedMotion}
+          onHeightSamplerReady={runtime.setTerrainSampler}
+        />
+      ) : null}
       <RiskOverlay
         riskGrid={grids.riskGrid}
         riskHiGrid={grids.riskHiGrid}
@@ -213,12 +270,18 @@ function ConnectedSceneContent({
         visible={layers.storm}
         reducedMotion={reducedMotion}
       />
-      <FrameRefBridge runtime={runtime} reducedMotion={reducedMotion} />
+      <FrameRefBridge
+        runtime={runtime}
+        reducedMotion={reducedMotion}
+        worldEnvRef={worldEnvRef}
+        disturbanceRef={disturbanceRef}
+      />
       <CameraRig
         demoMode={demoMode}
         flyToRef={runtime.cameraFocusRef}
         shakeRef={runtime.shakeRef}
         reducedMotion={reducedMotion}
+        sampleWorldHeight={sampleWorldHeight}
         onUserInteract={() => {
           const state = runtime.store.useStore.getState();
           if (state.flags.demoMode) state.setFlag('demoMode', false);
@@ -279,9 +342,9 @@ export function SentinelSceneRoot({ runtime }: SentinelSceneRootProps) {
         }}
         camera={{
           position: [...cameraPathsConfig.limits.defaultPosition],
-          fov: 38,
-          near: 0.5,
-          far: 320,
+          fov: worldConfig.camera.fov,
+          near: worldConfig.camera.near,
+          far: worldConfig.camera.far,
         }}
       >
         <ConnectedSceneContent
