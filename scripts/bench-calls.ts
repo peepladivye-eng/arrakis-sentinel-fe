@@ -7,7 +7,8 @@ import { chromium } from '@playwright/test';
 const DRAW_CALL_BUDGET = 150;
 const PORT = Number(process.env.BENCH_PORT ?? 4174);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const TARGET_URL = `${BASE_URL}/lab`;
+const TARGET_PATH = process.env.BENCH_PATH ?? '/';
+const TARGET_URL = `${BASE_URL}${TARGET_PATH}`;
 
 interface BenchRenderStats {
   fps: number;
@@ -99,13 +100,21 @@ async function run(): Promise<void> {
 
       await page.goto(TARGET_URL, { waitUntil: 'networkidle' });
 
-      // Ensure the Terrain lab entry is selected if multiple lab entries exist.
-      const terrainButton = page.getByRole('button', { name: 'Terrain & Scene Shell' });
-      if ((await terrainButton.count()) > 0) {
-        await terrainButton.click();
+      // Ensure the Terrain lab entry is selected when running against /lab.
+      if (TARGET_PATH === '/lab') {
+        const terrainButton = page.getByRole('button', { name: 'Terrain & Scene Shell' });
+        if ((await terrainButton.count()) > 0) {
+          await terrainButton.click();
+        }
       }
 
-      // Wait until R3F QualityMonitor has rendered several frames and reported renderer.info stats.
+      // Wait until the tape has loaded (on /) and R3F QualityMonitor has sampled frames.
+      if (TARGET_PATH === '/') {
+        await page.waitForSelector('[data-testid="panel-top-bar"]', { timeout: 20_000 });
+        await page.waitForSelector('[data-testid="panel-integrity"]', { timeout: 20_000 });
+        await page.waitForTimeout(800);
+      }
+
       await page.waitForFunction(
         () => {
           const w = window as unknown as { __ARRAKIS_RENDER_STATS__?: BenchRenderStats };
@@ -139,7 +148,7 @@ async function run(): Promise<void> {
 
       if (consoleErrors.length > 0) {
         console.error('bench:calls console errors:', consoleErrors);
-        throw new Error(`Encountered ${consoleErrors.length} console/page error(s) on /lab`);
+        throw new Error(`Encountered ${consoleErrors.length} console/page error(s) on ${TARGET_PATH}`);
       }
 
       if (stats.drawCalls <= 0 || stats.drawCalls > DRAW_CALL_BUDGET) {
