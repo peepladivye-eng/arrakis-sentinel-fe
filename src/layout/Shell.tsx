@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react';
 import { panelRegistry } from './PanelRegistry';
 import { rolesConfig, type RoleName } from './roles.config';
-import type { PanelPlacement, RegionConfig } from './layout.config';
+import type { PanelId, PanelPlacement, RegionConfig } from './layout.config';
 
 export interface ShellProps {
   role: RoleName;
   tick: number;
+  visibleOverlays?: readonly PanelId[];
 }
 
 function sortedPanels(region: RegionConfig): PanelPlacement[] {
@@ -28,14 +29,23 @@ function placementStyle(placement: PanelPlacement): CSSProperties {
   return style;
 }
 
-export function Shell({ role, tick }: ShellProps) {
+export function Shell({ role, tick, visibleOverlays }: ShellProps) {
   const config = rolesConfig[role];
   const { top, left, right, bottom, floating, overlay } = config.regions;
+  const activeOverlayPanels = visibleOverlays
+    ? sortedPanels(overlay).filter((placement) => visibleOverlays.includes(placement.id))
+    : overlay.visible
+      ? sortedPanels(overlay)
+      : [];
 
   const renderPanel = (placement: PanelPlacement) => {
     const Component = panelRegistry[placement.id];
     return (
-      <div key={placement.id} style={placementStyle(placement)} className="flex min-h-0 flex-col">
+      <div
+        key={placement.id}
+        style={placementStyle(placement)}
+        className="pointer-events-auto flex min-h-0 flex-col overflow-auto"
+      >
         <Component panelId={placement.id} tick={tick} role={role} />
       </div>
     );
@@ -99,12 +109,23 @@ export function Shell({ role, tick }: ShellProps) {
           </div>
         )}
 
-        {overlay.visible && overlay.panels.length > 0 && (
+        {activeOverlayPanels.length > 0 && (
           <div
             data-region="overlay"
-            className="absolute inset-0 flex items-center justify-center gap-margin"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center gap-margin"
           >
-            {sortedPanels(overlay).map(renderPanel)}
+            {activeOverlayPanels.map((placement) => (
+              <div
+                key={placement.id}
+                style={placementStyle(placement)}
+                className="pointer-events-auto flex max-h-full min-h-0 flex-col overflow-auto"
+              >
+                {(() => {
+                  const Component = panelRegistry[placement.id];
+                  return <Component panelId={placement.id} tick={tick} role={role} />;
+                })()}
+              </div>
+            ))}
           </div>
         )}
       </div>
