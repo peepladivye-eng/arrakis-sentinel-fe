@@ -61,15 +61,15 @@ const STORM_VERTEX = /* glsl */ `
     float intensity = texture2D(uStormTex, uv).r;
     vIntensity = intensity;
 
-    float active = smoothstep(uMinIntensity, uMinIntensity + 0.25, intensity);
+    float activeMask = smoothstep(uMinIntensity, uMinIntensity + 0.25, intensity);
     float bob = sin(uTime * 1.8 + aPhase * 12.566) * 0.35 * motion;
     float py = aHeight * uMaxHeight * (0.35 + intensity * 0.65) + 0.25 + bob;
 
-    vAlpha = active * (0.28 + intensity * 0.58);
+    vAlpha = activeMask * (0.28 + intensity * 0.58);
 
     vec4 mvPosition = modelViewMatrix * vec4(wrapped.x, py, wrapped.y, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-    float sizeFactor = aScale * (0.7 + intensity * 1.4) * active;
+    float sizeFactor = aScale * (0.7 + intensity * 1.4) * activeMask;
     gl_PointSize = sizeFactor * uPointSize * (45.0 / max(8.0, -mvPosition.z));
   }
 `;
