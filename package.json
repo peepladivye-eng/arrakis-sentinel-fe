@@ -15,6 +15,7 @@
     "check": "tsc --noEmit && eslint . && vitest run",
     "bench:calls": "node scripts/bench-calls.ts",
     "tapes:mock": "node scripts/build-mock-tapes.ts",
+    "budgets": "node scripts/check-budgets.ts",
     "format": "prettier --write .",
     "test:e2e": "playwright test"
   },
