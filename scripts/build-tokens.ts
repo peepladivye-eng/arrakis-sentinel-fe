@@ -30,6 +30,12 @@ export interface DesignTokens {
   typography: {
     minTextPx: number;
   };
+  scene?: {
+    sand: Record<string, string>;
+    sky: Record<string, string>;
+    fog: Record<string, string>;
+    rim: Record<string, string>;
+  };
 }
 
 function hexToRgbChannels(hex: string): string {
@@ -86,6 +92,17 @@ export function generateTokensCss(tokens: DesignTokens): string {
   lines.push(`  --font-sans: ${tokens.fonts.sans};`);
   lines.push(`  --font-mono: ${tokens.fonts.mono};`);
   lines.push(`  --text-min: ${tokens.typography.minTextPx}px;`);
+
+  if (tokens.scene) {
+    for (const [group, entries] of Object.entries(tokens.scene)) {
+      for (const [name, hex] of Object.entries(entries)) {
+        const kebab = name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
+        lines.push(`  --scene-${group}-${kebab}: ${hex};`);
+        lines.push(`  --scene-${group}-${kebab}-rgb: ${hexToRgbChannels(hex)};`);
+      }
+    }
+  }
+
   lines.push('}');
   lines.push('');
   return lines.join('\n');
