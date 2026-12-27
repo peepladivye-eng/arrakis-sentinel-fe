@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "tokens": "node scripts/build-tokens.ts",
+    "design:tokens": "node scripts/design-sync/import-tokens.ts",
+    "design:icons": "node scripts/design-sync/import-icons.ts",
     "predev": "npm run tokens",
     "dev": "vite",
     "prebuild": "npm run tokens",

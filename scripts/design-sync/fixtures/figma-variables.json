@@ -1,0 +1,105 @@
+{
+  "variableCollections": {
+    "col-sentinel": {
+      "id": "col-sentinel",
+      "name": "Arrakis Sentinel",
+      "defaultModeId": "mode-default",
+      "modes": [
+        { "modeId": "mode-default", "name": "default" },
+        { "modeId": "mode-high-contrast", "name": "high-contrast" }
+      ]
+    }
+  },
+  "variables": {
+    "var-spice": {
+      "id": "var-spice",
+      "name": "color/spice",
+      "resolvedType": "COLOR",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": { "r": 0.9412, "g": 0.6, "b": 0.251, "a": 1 },
+        "mode-high-contrast": { "r": 1, "g": 0.6667, "b": 0.2, "a": 1 }
+      }
+    },
+    "var-spice-alias": {
+      "id": "var-spice-alias",
+      "name": "color/warn",
+      "resolvedType": "COLOR",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": { "type": "VARIABLE_ALIAS", "id": "var-warn-base" },
+        "mode-high-contrast": { "r": 1, "g": 0.85, "b": 0.2, "a": 1 }
+      }
+    },
+    "var-warn-base": {
+      "id": "var-warn-base",
+      "name": "primitive/amber-400",
+      "resolvedType": "COLOR",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": "#f5c542",
+        "mode-high-contrast": "#ffd84d"
+      }
+    },
+    "var-water": {
+      "id": "var-water",
+      "name": "color/water",
+      "resolvedType": "COLOR",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": { "r": 0.3569, "g": 0.7529, "b": 0.9098, "a": 1 },
+        "mode-high-contrast": { "r": 0.4, "g": 0.85, "b": 1, "a": 1 }
+      }
+    },
+    "var-radius-panel": {
+      "id": "var-radius-panel",
+      "name": "radius/panel",
+      "resolvedType": "FLOAT",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": 10,
+        "mode-high-contrast": 8
+      }
+    },
+    "var-panel-blur": {
+      "id": "var-panel-blur",
+      "name": "panel/blur",
+      "resolvedType": "FLOAT",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": 16,
+        "mode-high-contrast": 0
+      }
+    },
+    "var-motion-fast": {
+      "id": "var-motion-fast",
+      "name": "motion/fast",
+      "resolvedType": "FLOAT",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": 180,
+        "mode-high-contrast": 120
+      }
+    },
+    "var-font-mono": {
+      "id": "var-font-mono",
+      "name": "font/mono",
+      "resolvedType": "STRING",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace",
+        "mode-high-contrast": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace"
+      }
+    },
+    "var-unmapped-glow": {
+      "id": "var-unmapped-glow",
+      "name": "effect/legacy-glow",
+      "resolvedType": "COLOR",
+      "variableCollectionId": "col-sentinel",
+      "valuesByMode": {
+        "mode-default": { "r": 0.5, "g": 0.2, "b": 0.8, "a": 0.5 },
+        "mode-high-contrast": { "r": 0.5, "g": 0.2, "b": 0.8, "a": 0 }
+      }
+    }
+  }
+}
