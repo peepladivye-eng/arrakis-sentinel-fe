@@ -17,5 +17,6 @@ export interface SkyDomeProps {
  * Final signature — W2 replaces the body without editing other lanes' folders.
  */
 export function SkyDome(_props: SkyDomeProps): null {
+  void _props;
   return null;
 }

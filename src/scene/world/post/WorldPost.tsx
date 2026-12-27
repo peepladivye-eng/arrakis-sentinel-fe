@@ -18,5 +18,6 @@ export interface WorldPostProps {
  * Final signature — W2 replaces the body without editing other lanes' folders.
  */
 export function WorldPost(_props: WorldPostProps): null {
+  void _props;
   return null;
 }

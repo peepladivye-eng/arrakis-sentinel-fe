@@ -25,6 +25,7 @@ export interface SandDisturbanceHandle {
  * Final signature — W3 replaces the body without editing other lanes' folders.
  */
 export function applySandDisturbance(_options: ApplySandDisturbanceOptions): SandDisturbanceHandle {
+  void _options;
   return {
     update: () => undefined,
     dispose: () => undefined,

@@ -25,6 +25,7 @@ export interface EnvironmentMapHandle {
  * Final signature — W2 replaces the body without editing other lanes' folders.
  */
 export function createEnvironmentMap(_options: CreateEnvironmentMapOptions): EnvironmentMapHandle {
+  void _options;
   return {
     texture: null,
     dispose: () => undefined,

@@ -27,6 +27,7 @@ export interface RimFresnelHandle {
  * Final signature — W1 replaces the body without editing other lanes' folders.
  */
 export function applyRimFresnel(_options: ApplyRimFresnelOptions): RimFresnelHandle {
+  void _options;
   return {
     update: () => undefined,
     dispose: () => undefined,

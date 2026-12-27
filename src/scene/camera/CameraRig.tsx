@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { OrbitControls } from '@react-three/drei';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { PerspectiveCamera, Vector3 } from 'three';
 import {
   cameraPathsConfig,
@@ -92,8 +92,8 @@ export function CameraRig({
   onUserInteract,
 }: CameraRigProps) {
   const { limits } = cameraPathsConfig;
-  const { camera: activeCamera } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
+  const projectionAppliedRef = useRef<boolean>(false);
   const pathTimeRef = useRef<number>(0);
   const desiredPosRef = useRef<Vector3>(new Vector3(...limits.defaultPosition));
   const desiredTargetRef = useRef<Vector3>(new Vector3(...limits.defaultTarget));
@@ -109,18 +109,21 @@ export function CameraRig({
   }, [activePathId, demoMode]);
 
   useEffect(() => {
-    if (activeCamera instanceof PerspectiveCamera) {
-      activeCamera.near = limits.near;
-      activeCamera.far = limits.far;
-      activeCamera.updateProjectionMatrix();
-    }
-  }, [activeCamera, limits.near, limits.far]);
+    projectionAppliedRef.current = false;
+  }, [limits.near, limits.far]);
 
   useFrame((state, rawDelta) => {
     const controls = controlsRef.current;
     if (!controls) return;
     const camera = state.camera;
     const delta = Math.min(rawDelta, 0.1);
+
+    if (!projectionAppliedRef.current && camera instanceof PerspectiveCamera) {
+      camera.near = limits.near;
+      camera.far = limits.far;
+      camera.updateProjectionMatrix();
+      projectionAppliedRef.current = true;
+    }
 
     // One-shot flight command via ref
     const flyRequest = flyToRef?.current;

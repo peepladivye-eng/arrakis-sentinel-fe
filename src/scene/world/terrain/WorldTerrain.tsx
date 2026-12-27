@@ -40,5 +40,6 @@ export interface WorldTerrainProps {
  * Final signature — W1 replaces the body without editing other lanes' folders.
  */
 export function WorldTerrain(_props: WorldTerrainProps): null {
+  void _props;
   return null;
 }

@@ -26,6 +26,7 @@ export interface WorldFogHandle {
  * Final signature — W2 replaces the body without editing other lanes' folders.
  */
 export function applyWorldFog(_options: ApplyWorldFogOptions): WorldFogHandle {
+  void _options;
   return {
     update: () => undefined,
     dispose: () => undefined,

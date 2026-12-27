@@ -18,7 +18,7 @@ import { Badge, Chip, Panel } from '../../ui/primitives';
 import { CameraRig } from '../camera/CameraRig';
 import type { Vec3Tuple } from '../camera/cameraPaths.config';
 import { Entities } from '../entities/Entities';
-import { createEntityFixtures } from '../entities/fixtures';
+import { buildEntitiesLabFixtures } from '../entities/fixtures';
 import type { HeightSampler, HotspotView, WormRippleEvent } from '../entities/types';
 import { HotspotMarkers, Storms, WormRipple } from '../overlays';
 import { PostFX } from '../post/PostFX';
@@ -266,7 +266,10 @@ export function WorldLabCanvas() {
     [sampleHeight],
   );
 
-  const fixtures = useMemo(() => createEntityFixtures(LAB_SEED), []);
+  const fixtures = useMemo(
+    () => buildEntitiesLabFixtures(LAB_SEED, terrainConfig.grid.sourceSize),
+    [],
+  );
   const stormGrid = useMemo(
     () => buildSeededStormGrid(tick, terrainConfig.grid.sourceSize),
     [tick],
