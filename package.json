@@ -17,6 +17,7 @@
     "shots:world": "node scripts/world-shots.ts",
     "tapes:mock": "node scripts/build-mock-tapes.ts",
     "budgets": "node scripts/check-budgets.ts",
+    "verify": "npm run check && npm run build && npm run budgets && npm run bench:calls",
     "format": "prettier --write .",
     "test:e2e": "playwright test"
   },
