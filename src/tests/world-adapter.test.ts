@@ -135,8 +135,8 @@ describe('worldAdapter & camera limits integration', () => {
     expect(disturbanceRef.current.items[0]?.id).toBe('harv-1');
   });
 
-  it('keeps legacy terrain rendering while WorldTerrain is a stub', () => {
-    expect(shouldRenderLegacyTerrain(false)).toBe(true);
+  it('uses WorldTerrain by default and honors useLegacyTerrain switch back', () => {
+    expect(shouldRenderLegacyTerrain(false)).toBe(false);
     expect(shouldRenderLegacyTerrain(true)).toBe(true);
   });
 
