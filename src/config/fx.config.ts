@@ -144,6 +144,17 @@ export const fxConfig = {
     ambientColorToken: 'text-dim' as ThemeColor,
     directionalColorToken: 'text' as ThemeColor,
   },
+  /** Integration metadata for Lane W3 sand dynamics FX (budget separate from Lane H). */
+  sandFx: {
+    maxDrawCalls: 3,
+    expectedByComponent: {
+      sandGrains: 1,
+      dustPlume: 1,
+      tremorRidge: 1,
+    },
+    reusesFxSeededRng: true,
+    reusesFxBuilders: true,
+  },
 } as const;
 
 export type FxConfig = typeof fxConfig;
