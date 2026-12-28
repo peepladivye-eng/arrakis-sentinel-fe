@@ -30,6 +30,8 @@ import {
   type WorldEnvRef,
 } from '../../scene/world/types';
 import { shouldRenderLegacyTerrain, World } from '../../scene/world/World';
+import { ConnectedCameraDirector } from '../camera';
+import { ConnectedFx } from '../fx';
 import type { ConnectRuntime } from '../runtime';
 import {
   createTerrainHeightSampler,
@@ -270,6 +272,20 @@ function ConnectedSceneContent({
         visible={layers.storm}
         reducedMotion={reducedMotion}
       />
+      <ConnectedFx
+        snapshot={framePair.snapshot}
+        gridSize={terrainConfig.grid.sourceSize}
+        sampleHeight={sampleHeight}
+        reducedMotion={reducedMotion}
+      />
+      <ConnectedCameraDirector
+        directorStateRef={runtime.cameraDirectorStateRef}
+        flyToRef={runtime.cameraFocusRef}
+        reducedMotion={reducedMotion}
+        onTickTour={() => {
+          runtime.tour.tick();
+        }}
+      />
       <FrameRefBridge
         runtime={runtime}
         reducedMotion={reducedMotion}
@@ -283,6 +299,10 @@ function ConnectedSceneContent({
         reducedMotion={reducedMotion}
         sampleWorldHeight={sampleWorldHeight}
         onUserInteract={() => {
+          if (runtime.tour.getState().active) {
+            runtime.tour.pause();
+          }
+          runtime.clearCameraOverride();
           const state = runtime.store.useStore.getState();
           if (state.flags.demoMode) state.setFlag('demoMode', false);
         }}
