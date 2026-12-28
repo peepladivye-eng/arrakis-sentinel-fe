@@ -18,6 +18,9 @@ export function IntegrityAdapter({ panelId }: PanelComponentProps) {
       {...props}
       onSelectBlock={(blockIndex) => {
         connectRuntime.store.useStore.getState().seek(blockIndex);
+        if (props.firstBadIndex !== null && blockIndex === props.firstBadIndex) {
+          connectRuntime.playEventCamera('ledger_tamper');
+        }
       }}
       onSelectEntity={(entityId) => {
         connectRuntime.store.useStore.getState().selectEntity(entityId);

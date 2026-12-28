@@ -1,14 +1,15 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { SourceErrorBanner } from '../app/source';
 import { connectCopy } from '../config/copy/connect.en';
 import { keymapConfig } from '../config/keymap.config';
-import type { PanelId } from '../layout/layout.config';
+import { layoutConfig, type PanelId } from '../layout/layout.config';
 import { Shell } from '../layout/Shell';
 import { PRESENTATION_DATA_ATTR } from '../ui/panels/extra/presentation-toggle/PresentationToggle';
 import { IconButton, Kbd, Panel } from '../ui/primitives';
 import { bindKeymap } from './keyboard';
 import { connectRuntime, isSameOriginTapeUrl, type ConnectRuntime } from './runtime';
 import { SentinelSceneRoot } from './scene/SentinelSceneRoot';
+import { TourBarAdapter } from './tour';
 
 export interface SentinelAppProps {
   runtime?: ConnectRuntime;
@@ -66,6 +67,30 @@ export function SentinelApp({ runtime = connectRuntime }: SentinelAppProps) {
   const shortcutsOpen = runtime.store.useStore((s) => s.flags.shortcutsOpen);
   const impactOpen = runtime.store.useStore((s) => s.flags.impactOpen);
   const selectedEntityId = runtime.store.useStore((s) => s.selection.entityId);
+  const tourSnapshot = useSyncExternalStore(
+    runtime.tour.subscribe,
+    runtime.tour.getState,
+    runtime.tour.getState,
+  );
+  const focusedPanelId = useSyncExternalStore(
+    runtime.subscribeFocusedPanel,
+    runtime.getFocusedPanel,
+    runtime.getFocusedPanel,
+  );
+
+  // Highlight the panel focused by the active tour step without editing UI components.
+  useEffect(() => {
+    if (!focusedPanelId) return;
+    const selector = `[data-testid="panel-${focusedPanelId}"]`;
+    const el = document.querySelector<HTMLElement>(selector);
+    if (!el) return;
+    el.setAttribute('data-tour-focus', 'true');
+    el.classList.add('ring-2', 'ring-spice');
+    return () => {
+      el.removeAttribute('data-tour-focus');
+      el.classList.remove('ring-2', 'ring-spice');
+    };
+  }, [focusedPanelId, role, impactOpen]);
 
   // Apply presentation mode attribute to documentElement.
   useEffect(() => {
@@ -101,12 +126,33 @@ export function SentinelApp({ runtime = connectRuntime }: SentinelAppProps) {
     return list;
   }, [impactOpen, selectedEntityId]);
 
+  const tourBarPlacement = layoutConfig.regions.overlay.panels.find((p) => p.id === 'tour-bar');
+  const showTourBar = Boolean(tourBarPlacement && (presentationMode || tourSnapshot.open));
+
   const errorCopy = connectCopy.connect.sourceError;
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-bg text-text">
       <SentinelSceneRoot runtime={runtime} />
       <Shell role={role} tick={tick} visibleOverlays={visibleOverlays} />
+
+      {showTourBar && tourBarPlacement && (
+        <div
+          data-region="tour-bar"
+          className="pointer-events-none fixed inset-x-0 top-20 z-30 flex justify-center px-margin"
+        >
+          <div
+            className="pointer-events-auto w-full"
+            style={
+              tourBarPlacement.widthPx !== undefined
+                ? { maxWidth: `${tourBarPlacement.widthPx}px` }
+                : undefined
+            }
+          >
+            <TourBarAdapter runtime={runtime} />
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="pointer-events-auto fixed inset-x-0 top-20 z-50 mx-auto max-w-xl px-margin">

@@ -112,6 +112,9 @@ export function executeKeyAction(action: string, runtime: ConnectRuntime): boole
     case 'toggleDemoMode':
       state.toggleFlag('demoMode');
       return true;
+    case 'toggleTour':
+      runtime.tour.toggle();
+      return true;
     case 'toggleImpact':
       state.toggleFlag('impactOpen');
       return true;

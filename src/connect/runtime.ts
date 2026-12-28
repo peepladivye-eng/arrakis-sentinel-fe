@@ -6,6 +6,14 @@ import type { Vec3Tuple } from '../scene/camera/cameraPaths.config';
 import type { HeightSampler } from '../scene/entities/types';
 import { cellToWorld } from '../scene/entities/coords';
 import { terrainConfig } from '../config/terrain.config';
+import type { TourClock } from '../tour/types';
+import {
+  createCameraDirectorState,
+  getDirectorPath,
+  resolveDirectorPathId,
+  type CameraDirectorState,
+} from './camera/cameraDirectorAdapter';
+import { createTourController, type TourController } from './tour/tourController';
 
 export interface CameraFlyRequest {
   position: Vec3Tuple;
@@ -24,8 +32,15 @@ export interface ConnectRuntime {
   loadTapeUrl: (url: string, policy?: PolicyName) => Promise<void>;
   subscribeWorld: (listener: () => void) => () => void;
   cameraFocusRef: { current: CameraFlyRequest | null };
+  cameraDirectorStateRef: { current: CameraDirectorState };
   shakeRef: { current: number };
   terrainSamplerRef: { current: HeightSampler };
+  tour: TourController;
+  playEventCamera: (eventTypeOrAlertId: string) => void;
+  clearCameraOverride: () => void;
+  getFocusedPanel: () => string | null;
+  setFocusedPanel: (panelId: string | null) => void;
+  subscribeFocusedPanel: (listener: () => void) => () => void;
   triggerShake: (durationSec: number) => void;
   setTerrainSampler: (sampler: HeightSampler) => void;
   focusCell: (cell: [number, number], distance?: number, height?: number) => void;
@@ -49,6 +64,7 @@ export interface CreateConnectRuntimeOptions {
   initialPolicy?: PolicyName;
   baseTickIntervalMs?: number;
   getTapeUrl?: (policy: PolicyName) => string;
+  tourClock?: TourClock;
 }
 
 /**
@@ -96,8 +112,61 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
   });
 
   const cameraFocusRef: { current: CameraFlyRequest | null } = { current: null };
+  const cameraDirectorStateRef: { current: CameraDirectorState } = {
+    current: createCameraDirectorState(),
+  };
   const shakeRef: { current: number } = { current: 0 };
   const terrainSamplerRef: { current: HeightSampler } = { current: () => 0 };
+  const focusListeners = new Set<() => void>();
+  let focusedPanel: string | null = null;
+
+  const setFocusedPanel = (panelId: string | null): void => {
+    if (focusedPanel === panelId) return;
+    focusedPanel = panelId;
+    for (const listener of focusListeners) {
+      listener();
+    }
+  };
+
+  const playEventCamera = (eventTypeOrAlertId: string): void => {
+    const path = getDirectorPath(eventTypeOrAlertId);
+    cameraDirectorStateRef.current.eventActive = true;
+    cameraDirectorStateRef.current.eventPathId = path.id;
+    cameraDirectorStateRef.current.eventElapsedSec = 0;
+    cameraDirectorStateRef.current.eventDurationSec = path.durationSec;
+  };
+
+  const clearCameraOverride = (): void => {
+    cameraDirectorStateRef.current.tourActive = false;
+    cameraDirectorStateRef.current.tourPathId = null;
+    cameraDirectorStateRef.current.tourProgress = 0;
+    cameraDirectorStateRef.current.eventActive = false;
+    cameraDirectorStateRef.current.eventPathId = null;
+    cameraDirectorStateRef.current.eventElapsedSec = 0;
+  };
+
+  const tour = createTourController(
+    {
+      getPolicy: () => store.useStore.getState().policy.active,
+      setPolicy: (policy) => store.useStore.getState().setPolicy(policy),
+      seekTick: (tick) => store.useStore.getState().seek(tick),
+      setTourCamera: (cameraPath, progress) => {
+        cameraDirectorStateRef.current.tourActive = true;
+        cameraDirectorStateRef.current.tourPathId = resolveDirectorPathId(cameraPath);
+        cameraDirectorStateRef.current.tourProgress = progress;
+      },
+      clearTourCamera: () => {
+        cameraDirectorStateRef.current.tourActive = false;
+        cameraDirectorStateRef.current.tourPathId = null;
+        cameraDirectorStateRef.current.tourProgress = 0;
+      },
+      setFocusedPanel,
+      setImpactOpen: (open) => store.useStore.getState().setFlag('impactOpen', open),
+    },
+    {
+      clock: options.tourClock,
+    },
+  );
 
   const focusCell = (cell: [number, number], distance = 16, height = 14): void => {
     const gridSize = terrainConfig.grid.sourceSize;
@@ -174,8 +243,20 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
       };
     },
     cameraFocusRef,
+    cameraDirectorStateRef,
     shakeRef,
     terrainSamplerRef,
+    tour,
+    playEventCamera,
+    clearCameraOverride,
+    getFocusedPanel: () => focusedPanel,
+    setFocusedPanel,
+    subscribeFocusedPanel: (listener: () => void) => {
+      focusListeners.add(listener);
+      return () => {
+        focusListeners.delete(listener);
+      };
+    },
     triggerShake: (durationSec: number) => {
       shakeRef.current = durationSec;
     },
@@ -189,6 +270,8 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
       notifyWorldListeners();
     },
     dispose: () => {
+      tour.dispose();
+      focusListeners.clear();
       worldListeners.clear();
       store.dispose();
     },

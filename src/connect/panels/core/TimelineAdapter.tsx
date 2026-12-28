@@ -30,6 +30,7 @@ export function TimelineAdapter({ panelId, tick }: PanelComponentProps) {
         if (targetEntity) {
           connectRuntime.focusCell(targetEntity.pos);
         }
+        connectRuntime.playEventCamera(markerId);
       }}
     />
   );

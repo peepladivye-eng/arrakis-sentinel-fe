@@ -10,7 +10,8 @@ export type PanelId =
   | 'entity-card'
   | 'impact'
   | 'field-unit'
-  | 'action-log';
+  | 'action-log'
+  | 'tour-bar';
 
 export interface PanelPlacement {
   id: PanelId;
@@ -80,6 +81,7 @@ export const layoutConfig: LayoutConfig = {
       panels: [
         { id: 'entity-card', order: 0, widthPx: 320 },
         { id: 'impact', order: 1, widthPx: 640 },
+        { id: 'tour-bar', order: 2, widthPx: 560 },
       ],
     },
   },

@@ -21,6 +21,7 @@ export const keymapConfig: readonly KeyBinding[] = [
   { key: 'Shift+P', action: 'togglePresentation', description: 'Toggle presentation mode' },
   { key: 'V', action: 'cycleRole', description: 'Cycle role view (demo only)' },
   { key: 'D', action: 'toggleDemoMode', description: 'Demo mode with camera paths' },
+  { key: 'T', action: 'toggleTour', description: 'Start or stop guided tour' },
   { key: 'I', action: 'toggleImpact', description: 'Impact panel' },
   { key: 'F', action: 'flyToEntity', description: 'Fly camera to selected entity' },
   { key: 'Q', action: 'cycleQuality', description: 'Cycle quality tier' },
