@@ -12,7 +12,7 @@ import {
   createDefaultWorldEnv,
   createDisturbanceBuffer,
 } from '../scene/world/types';
-import { shouldRenderLegacyTerrain } from '../scene/world/World';
+import { shouldRenderLegacyTerrain } from '../scene/world/legacy';
 
 function makeStormGrid(value: number): string {
   const arr = new Float32Array(GRID_SIZE * GRID_SIZE);

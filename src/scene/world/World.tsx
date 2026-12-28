@@ -31,15 +31,6 @@ export interface WorldProps {
 }
 
 /**
- * Returns true when the legacy terrain must stay mounted so the viewport is never blank.
- */
-export function shouldRenderLegacyTerrain(
-  useLegacyTerrain: boolean = worldConfig.useLegacyTerrain,
-): boolean {
-  return useLegacyTerrain || WORLD_TERRAIN_IS_STUB;
-}
-
-/**
  * Presentational endless-world composer (never imports store or Snapshot, AGENTS.md S2).
  * Composes W1 (WorldTerrain), W2 (SkyDome, applyWorldFog, WorldPost), and receives W3's
  * `disturbanceRef` to forward into terrain and sand helpers.
