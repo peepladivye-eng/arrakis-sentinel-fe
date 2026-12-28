@@ -68,3 +68,11 @@ S4.  Every component ships with a kit or lab entry that uses seeded fixtures, no
      Math.random.
 S5.  Done means npm run check passes plus the stream's own tests.
 
+Lanes
+Work is split across six non-overlapping lanes: terrain, atmosphere, sand-fx, entities,
+app, and ui. Charters, land order, and worktree reuse live in `.lanes/` (start with
+`.lanes/README.md`). Never run an agent chat in the primary project folder; it stays on
+`main` and is only used for landing with `scripts/dev/land.ps1`. Sync reused worktrees
+from local `main` with `scripts/dev/sync-lane.ps1`.
+
+
