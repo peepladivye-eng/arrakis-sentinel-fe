@@ -108,6 +108,16 @@ export interface WorldConfig {
     readonly fadeStartDistance: number;
     readonly fadeEndDistance: number;
   };
+  /** W4 (entities lane): single shadow-map cascade settings over the play region. */
+  readonly shadowCascade: {
+    readonly enabled: boolean;
+    readonly mapSize: number;
+    readonly regionHalfExtent: number;
+    readonly near: number;
+    readonly far: number;
+    readonly bias: number;
+    readonly normalBias: number;
+  };
   readonly exposure: number;
   readonly tiers: Readonly<Record<QualityTierName, WorldTierConfig>>;
   readonly presets: Readonly<Record<WorldCameraPresetId, WorldCameraPreset>>;
@@ -197,6 +207,15 @@ export const worldConfig: WorldConfig = {
     minPixelSize: 6,
     fadeStartDistance: 120,
     fadeEndDistance: 340,
+  },
+  shadowCascade: {
+    enabled: true,
+    mapSize: 2048,
+    regionHalfExtent: REGION_SIZE * 0.6,
+    near: 10,
+    far: 320,
+    bias: -0.0004,
+    normalBias: 0.04,
   },
   exposure: 1.05,
   tiers: {

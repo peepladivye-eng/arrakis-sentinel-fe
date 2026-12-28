@@ -1,25 +1,30 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
   PointsMaterial,
+  Quaternion,
   RingGeometry,
+  Vector3,
   type Mesh,
   type MeshBasicMaterial,
   type Points,
 } from 'three';
-import { overlayConfig } from '../../config/entities.config';
+import { entityMaterialConfig, overlayConfig } from '../../config/entities.config';
 import { getSceneColor } from '../scene.config';
 import { cellToWorld, DEFAULT_GRID_SIZE } from '../entities/coords';
+import { computeGroundedY, computeMarkerDistanceFade } from '../entities/grounding';
 import { createSeededRng } from '../entities/rng';
+import { alignQuaternionToTerrain } from '../entities/terrainDrape';
 import type { HeightSampler, WormRippleEvent } from '../entities/types';
 
 export interface WormRippleProps {
   events: readonly WormRippleEvent[];
   gridSize?: number;
   sampleHeight?: HeightSampler;
+  detailAmp?: number;
   visible?: boolean;
   loop?: boolean;
   reducedMotion?: boolean;
@@ -30,6 +35,7 @@ interface SingleRippleProps {
   index: number;
   gridSize: number;
   sampleHeight?: HeightSampler;
+  detailAmp: number;
   loop: boolean;
   reducedMotion: boolean;
 }
@@ -48,23 +54,32 @@ function SingleWormRipple({
   index,
   gridSize,
   sampleHeight,
+  detailAmp,
   loop,
   reducedMotion,
 }: SingleRippleProps) {
+  const { camera } = useThree();
   const ringRefs = useRef<Array<Mesh | null>>([]);
   const ringMatRefs = useRef<Array<MeshBasicMaterial | null>>([]);
   const dustRef = useRef<Points | null>(null);
   const dustMatRef = useRef<PointsMaterial | null>(null);
+  const centerVec = useMemo(() => new Vector3(0, 0, 0), []);
 
   const duration = event.durationSec ?? overlayConfig.wormRipple.defaultDurationSec;
   const maxRadius = event.maxRadius ?? overlayConfig.wormRipple.defaultMaxRadius;
   const ringCount = overlayConfig.wormRipple.ringCount;
 
   const ringGeometry = useMemo(() => {
-    const geom = new RingGeometry(0.84, 1.0, 48);
+    const geom = new RingGeometry(overlayConfig.wormRipple.ringInnerRatio, 1.0, 48);
     geom.rotateX(-Math.PI / 2);
     return geom;
   }, []);
+
+  const ringQuat = useMemo(() => {
+    const q = new Quaternion();
+    const n = new Vector3();
+    return alignQuaternionToTerrain(event.cell[0], event.cell[1], sampleHeight, q, n, 0.92);
+  }, [event.cell, sampleHeight]);
 
   const dustData = useMemo(() => {
     const count = overlayConfig.wormRipple.burstParticles;
@@ -90,19 +105,17 @@ function SingleWormRipple({
     };
   }, [dustData.geom, ringGeometry]);
 
-  const [wx, wy, wz] = cellToWorld(
-    event.cell[0],
-    event.cell[1],
-    gridSize,
-    overlayConfig.wormRipple.yOffset,
-    sampleHeight,
-  );
+  const baseHeight = sampleHeight ? sampleHeight(event.cell[0], event.cell[1]) : 0;
+  const [wx, , wz] = cellToWorld(event.cell[0], event.cell[1], gridSize, 0);
+  const wy = computeGroundedY(baseHeight, overlayConfig.wormRipple.yOffset, detailAmp, 0);
 
   useFrame((state) => {
     const start = event.startedAtSec ?? 0;
     const elapsed = Math.max(0, state.clock.elapsedTime - start + index * 0.45);
     const rawProgress = loop ? (elapsed % duration) / duration : Math.min(1, elapsed / duration);
     const progress = reducedMotion ? 0.45 : rawProgress;
+    const dist = camera.position.distanceTo(centerVec);
+    const fade = Math.max(0.22, computeMarkerDistanceFade(dist));
 
     for (let r = 0; r < ringCount; r += 1) {
       const mesh = ringRefs.current[r];
@@ -114,7 +127,8 @@ function SingleWormRipple({
         : Math.max(0, Math.min(1, progress - r * 0.14));
       const scale = 0.5 + localProgress * maxRadius;
       mesh.scale.set(scale, 1, scale);
-      mat.opacity = reducedMotion ? 0.45 * (1 - r * 0.25) : Math.max(0, (1 - localProgress) * 0.85);
+      mat.opacity =
+        (reducedMotion ? 0.45 * (1 - r * 0.25) : Math.max(0, (1 - localProgress) * 0.8)) * fade;
     }
 
     const dust = dustRef.current;
@@ -132,7 +146,7 @@ function SingleWormRipple({
         arr[i * 3 + 2] = vz * progress * 1.9;
       }
       attr.needsUpdate = true;
-      dustMat.opacity = Math.max(0, (1 - progress) * 0.72);
+      dustMat.opacity = Math.max(0, (1 - progress) * 0.65) * fade;
     }
   });
 
@@ -145,6 +159,8 @@ function SingleWormRipple({
         <mesh
           key={r}
           geometry={ringGeometry}
+          quaternion={ringQuat}
+          renderOrder={3}
           ref={(m) => {
             ringRefs.current[r] = m;
           }}
@@ -158,6 +174,9 @@ function SingleWormRipple({
             opacity={0.7}
             depthWrite={false}
             side={DoubleSide}
+            polygonOffset
+            polygonOffsetFactor={-2}
+            polygonOffsetUnits={-2}
           />
         </mesh>
       ))}
@@ -166,9 +185,9 @@ function SingleWormRipple({
           <pointsMaterial
             ref={dustMatRef}
             color={dustColor}
-            size={0.34}
+            size={0.32}
             transparent
-            opacity={0.65}
+            opacity={0.62}
             depthWrite={false}
           />
         </points>
@@ -178,12 +197,13 @@ function SingleWormRipple({
 }
 
 /**
- * Expanding shockwave rings + deterministic dust burst for worm breach events.
+ * Terrain-aligned thin shockwave decals + deterministic dust burst for worm breach events.
  */
 export function WormRipple({
   events,
   gridSize = DEFAULT_GRID_SIZE,
   sampleHeight,
+  detailAmp = entityMaterialConfig.grounding.detailAmp,
   visible = true,
   loop = true,
   reducedMotion = false,
@@ -199,6 +219,7 @@ export function WormRipple({
           index={index}
           gridSize={gridSize}
           sampleHeight={sampleHeight}
+          detailAmp={detailAmp}
           loop={loop}
           reducedMotion={reducedMotion}
         />

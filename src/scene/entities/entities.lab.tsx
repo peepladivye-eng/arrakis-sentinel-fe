@@ -1,11 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import type { QualityTierName } from '../../config/quality.config';
+import { worldConfig } from '../../config/world.config';
 import { Badge, Chip, Panel } from '../../ui/primitives';
 import { getSceneColor, sceneConfig } from '../scene.config';
 import { HotspotMarkers, RiskOverlay, Storms, Thumpers, WormRipple } from '../overlays';
+import {
+  createDefaultWorldEnv,
+  createDisturbanceBuffer,
+  pushDisturbance,
+} from '../world/types';
 import { Entities } from './Entities';
+import { EntityShadowCascade } from './EntityShadowCascade';
 import { buildEntitiesLabFixtures, ENTITIES_LAB_SEED } from './fixtures';
 import { Routes } from './Routes';
 import { TrustRings } from './TrustRings';
@@ -32,6 +39,28 @@ function GroundPlane({ size }: { size: number }) {
 
 export function EntitiesLabCanvas() {
   const fixtures = useMemo(() => buildEntitiesLabFixtures(ENTITIES_LAB_SEED), []);
+  const envRef = useRef(createDefaultWorldEnv());
+  const disturbanceRef = useRef(
+    (() => {
+      const buf = createDisturbanceBuffer(worldConfig.disturbance.maxSources);
+      const half = fixtures.gridSize * 0.5;
+      for (const entity of fixtures.entities) {
+        if (entity.status === 'lost') continue;
+        if (entity.kind === 'harvester' || entity.kind === 'carrier' || entity.kind === 'rescuer') {
+          pushDisturbance(
+            buf,
+            entity.id,
+            entity.pos[0] - half,
+            entity.pos[1] - half,
+            worldConfig.disturbance.vehicleRadius,
+            worldConfig.disturbance.vehicleStrength,
+            'vehicle',
+          );
+        }
+      }
+      return buf;
+    })(),
+  );
   const [showRisk, setShowRisk] = useState(true);
   const [showUpperBound, setShowUpperBound] = useState(true);
   const [showStorms, setShowStorms] = useState(true);
@@ -45,7 +74,6 @@ export function EntitiesLabCanvas() {
 
   const bgColor = getSceneColor(sceneConfig.backgroundColorToken);
   const ambientColor = getSceneColor(sceneConfig.lights.ambientColorToken);
-  const directionalColor = getSceneColor(sceneConfig.lights.directionalColorToken);
 
   return (
     <div className="relative h-full w-full">
@@ -53,20 +81,20 @@ export function EntitiesLabCanvas() {
         shadows
         camera={{
           position: [0, 46, 50],
-          fov: sceneConfig.camera.fov,
-          near: sceneConfig.camera.near,
-          far: sceneConfig.camera.far,
+          fov: worldConfig.camera.fov,
+          near: worldConfig.camera.near,
+          far: worldConfig.camera.far,
         }}
       >
         <color attach="background" args={[bgColor]} />
         <ambientLight color={ambientColor} intensity={sceneConfig.lights.ambientIntensity} />
-        <directionalLight
-          color={directionalColor}
-          intensity={sceneConfig.lights.directionalIntensity}
-          position={[...sceneConfig.lights.directionalPosition]}
-          castShadow
+        <EntityShadowCascade />
+        <OrbitControls
+          makeDefault
+          maxPolarAngle={worldConfig.camera.maxPolarAngleRad}
+          minDistance={worldConfig.camera.minDistance}
+          maxDistance={worldConfig.camera.maxDistance}
         />
-        <OrbitControls makeDefault maxPolarAngle={Math.PI * 0.48} minDistance={14} maxDistance={110} />
 
         <GroundPlane size={fixtures.gridSize} />
         <RiskOverlay
@@ -74,32 +102,46 @@ export function EntitiesLabCanvas() {
           riskHiGrid={fixtures.riskHiGrid}
           showUpperBound={showUpperBound}
           gridSize={fixtures.gridSize}
+          detailAmp={0}
           visible={showRisk}
         />
-        <Routes routes={fixtures.routes} gridSize={fixtures.gridSize} visible={showRoutes} />
+        <Routes
+          routes={fixtures.routes}
+          gridSize={fixtures.gridSize}
+          detailAmp={0}
+          visible={showRoutes}
+        />
         <TrustRings
           entities={fixtures.entities}
           gridSize={fixtures.gridSize}
+          detailAmp={0}
           visible={showTrustRings}
         />
         <Entities
           entities={fixtures.entities}
           gridSize={fixtures.gridSize}
+          envRef={envRef}
+          disturbanceRef={disturbanceRef}
+          qualityTier={qualityTier}
+          detailAmp={0}
           onSelectEntity={setSelected}
         />
         <HotspotMarkers
           hotspots={fixtures.hotspots}
           gridSize={fixtures.gridSize}
+          detailAmp={0}
           visible={showHotspots}
         />
         <Thumpers
           thumpers={fixtures.thumpers}
           gridSize={fixtures.gridSize}
+          detailAmp={0}
           visible={showThumpers}
         />
         <WormRipple
           events={fixtures.wormRipples}
           gridSize={fixtures.gridSize}
+          detailAmp={0}
           visible={showWormRipple}
         />
         <Storms
