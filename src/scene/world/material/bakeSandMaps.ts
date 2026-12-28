@@ -39,7 +39,7 @@ uniform float uSeed;
 
 const float TAU = 6.28318530718;
 
-// Periodic hash on an integer grid wrapped at `period` so every octave tiles seamlessly.
+// Periodic hash on an integer grid wrapped at "period" so every octave tiles seamlessly.
 float pHash( vec2 p, vec2 period, float seed ) {
   vec2 w = mod( mod( p, period ) + period, period );
   vec2 q = w + vec2( seed * 19.31, -seed * 13.73 );

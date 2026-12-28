@@ -323,7 +323,6 @@ export function buildClipmapRingGeometry(
  */
 export function computeClipmapStats(clipmap: ClipmapTierConfig): ClipmapMeshStats {
   const segments = clipmap.segments;
-  const halfN = segments / 2;
   const holeHalf = computeRingHoleHalfCells(segments, clipmap.ringScale);
   const perRingTriangles: number[] = [];
   let totalTriangles = 0;
