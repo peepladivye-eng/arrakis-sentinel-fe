@@ -42,6 +42,84 @@ export interface WorldCameraPreset {
   readonly defaultTick: number;
 }
 
+export interface WorldTerrainConfig {
+  /** Smoothstep blend band width inside the play-region edge (world units). */
+  readonly blendWidth: number;
+  /** Default deterministic seed for procedural dune extension and baked sand maps. */
+  readonly defaultSeed: number;
+  /** Number of domain-warped ridged fBM octaves. */
+  readonly ridgeOctaves: number;
+  readonly ridgeLacunarity: number;
+  readonly ridgeGain: number;
+  readonly ridgeWarpFreq: number;
+  /** Asymmetric wind-aligned dune profile shaping: gentle windward, steep slip face. */
+  readonly asymWindwardPower: number;
+  readonly asymSlipFacePower: number;
+  readonly asymCrestBias: number;
+  /** Subtle crest ripple term (amplitude strictly bounded <= detailAmp). */
+  readonly crestRippleFreq: number;
+  readonly crestRippleAmp: number;
+  /** Cellular-noise (Worley) mask for sparse low rock outcrops. */
+  readonly rockOutcropScale: number;
+  readonly rockOutcropThreshold: number;
+  readonly rockOutcropSoftness: number;
+  readonly rockOutcropHeight: number;
+  /** Play-region interior spice tint strength on sand albedo. */
+  readonly spiceTintStrength: number;
+  /** Clipmap skirt depth relative to ring spacing. */
+  readonly skirtDepthFactor: number;
+  /** Normalized radial band [0..1] within each ring where geomorphing blends to parent. */
+  readonly geomorphStart: number;
+  readonly geomorphEnd: number;
+  /** Startup tileable render-target bake settings. */
+  readonly bakeResolution: number;
+  readonly maxAnisotropy: number;
+  readonly rippleTileMeters: number;
+  readonly normalStrength: number;
+  readonly rippleFadeStart: number;
+  readonly rippleFadeEnd: number;
+  /** Base finite-difference step for analytic macro normals & curvature. */
+  readonly macroNormalEps: number;
+  /** Heightfield soft self-shadow raymarch settings (disabled on low tier). */
+  readonly softShadowEnabled: Readonly<Record<QualityTierName, boolean>>;
+  readonly shadowRayMaxDist: number;
+  readonly shadowSoftness: number;
+  readonly shadowBias: number;
+  readonly shadowTintStrength: number;
+  /** Sand & rock PBR roughness tuning (wind-packed vs loose sand). */
+  readonly sandRoughnessPacked: number;
+  readonly sandRoughnessLoose: number;
+  readonly rockRoughness: number;
+  readonly cavityAoStrength: number;
+  /** Sun glitter sparkle tuning at grazing angles. */
+  readonly glitterStrength: number;
+  readonly glitterPower: number;
+  readonly glitterTileScale: number;
+  /** Animated wind-blown crest streaking along wind.dir. */
+  readonly streakScale: number;
+  readonly streakSpeed: number;
+  readonly streakStrength: number;
+  /** Approximate subsurface scatter & sheen tuning. */
+  readonly sssWrap: number;
+  readonly sssStrength: number;
+  readonly sheenStrength: number;
+  readonly sheenRoughness: number;
+  /** Shared Fresnel rim parameters forwarded to applyRimFresnel. */
+  readonly rimIntensity: number;
+  readonly rimPower: number;
+  /** Scene lighting settings used when WorldTerrain replaces legacy TerrainLighting. */
+  readonly hemiIntensity: number;
+  readonly ambientIntensity: number;
+  readonly shadowMapSize: Readonly<Record<QualityTierName, number>>;
+  readonly shadowCameraExtent: number;
+  readonly shadowCameraNear: number;
+  readonly shadowCameraFar: number;
+  readonly directionalShadowBias: number;
+  readonly directionalShadowNormalBias: number;
+  /** Subtle sand albedo desaturation factor toward luminance for realistic desert tone. */
+  readonly sandDesaturation: number;
+}
+
 export interface WorldConfig {
   readonly enabled: boolean;
   readonly useLegacyTerrain: boolean;
@@ -109,6 +187,7 @@ export interface WorldConfig {
     readonly fadeEndDistance: number;
   };
   readonly exposure: number;
+  readonly terrain: WorldTerrainConfig;
   readonly tiers: Readonly<Record<QualityTierName, WorldTierConfig>>;
   readonly presets: Readonly<Record<WorldCameraPresetId, WorldCameraPreset>>;
 }
@@ -199,6 +278,72 @@ export const worldConfig: WorldConfig = {
     fadeEndDistance: 340,
   },
   exposure: 1.05,
+  terrain: {
+    blendWidth: 10.0,
+    defaultSeed: 2027,
+    ridgeOctaves: 4,
+    ridgeLacunarity: 2.05,
+    ridgeGain: 0.48,
+    ridgeWarpFreq: 0.018,
+    asymWindwardPower: 0.72,
+    asymSlipFacePower: 2.35,
+    asymCrestBias: 0.68,
+    crestRippleFreq: 0.85,
+    crestRippleAmp: 0.08,
+    rockOutcropScale: 46.0,
+    rockOutcropThreshold: 0.78,
+    rockOutcropSoftness: 0.09,
+    rockOutcropHeight: 1.35,
+    spiceTintStrength: 0.14,
+    skirtDepthFactor: 2.2,
+    geomorphStart: 0.72,
+    geomorphEnd: 0.99,
+    bakeResolution: 512,
+    maxAnisotropy: 8,
+    rippleTileMeters: 8.0,
+    normalStrength: 0.72,
+    rippleFadeStart: 28.0,
+    rippleFadeEnd: 155.0,
+    macroNormalEps: 0.35,
+    softShadowEnabled: {
+      high: true,
+      medium: true,
+      low: false,
+    },
+    shadowRayMaxDist: 42.0,
+    shadowSoftness: 5.5,
+    shadowBias: 0.12,
+    shadowTintStrength: 0.38,
+    sandRoughnessPacked: 0.68,
+    sandRoughnessLoose: 0.92,
+    rockRoughness: 0.95,
+    cavityAoStrength: 0.58,
+    glitterStrength: 0.32,
+    glitterPower: 28.0,
+    glitterTileScale: 2.8,
+    streakScale: 0.11,
+    streakSpeed: 0.24,
+    streakStrength: 0.16,
+    sssWrap: 0.42,
+    sssStrength: 0.28,
+    sheenStrength: 0.22,
+    sheenRoughness: 0.72,
+    rimIntensity: 0.34,
+    rimPower: 3.4,
+    hemiIntensity: 0.62,
+    ambientIntensity: 0.18,
+    shadowMapSize: {
+      high: 2048,
+      medium: 1024,
+      low: 512,
+    },
+    shadowCameraExtent: 46,
+    shadowCameraNear: 10,
+    shadowCameraFar: 320,
+    directionalShadowBias: -0.0004,
+    directionalShadowNormalBias: 0.04,
+    sandDesaturation: 0.28,
+  },
   tiers: {
     high: {
       clipmap: {
