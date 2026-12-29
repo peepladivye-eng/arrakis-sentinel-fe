@@ -215,9 +215,8 @@ export function IntegrityPanel({
               </div>
             )}
           </section>
-
           {/* Flagged transactions */}
-          {flaggedTransactions.length > 0 && (
+          
             <section aria-label={coreCopy.core.integrity.flaggedHeading}>
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <h3 className="font-mono text-xs uppercase tracking-wider text-text-dim">
@@ -225,6 +224,9 @@ export function IntegrityPanel({
                 </h3>
                 <Stat label="" value={flaggedTransactions.length} size="sm" tone={flaggedTransactions.length > 0 ? 'warn' : 'trust'} />
               </div>
+              {flaggedTransactions.length === 0 ? (
+                <PanelEmptyState message={coreCopy.core.integrity.flaggedEmpty} testId="integrity-flagged-empty" />
+              ) : (
               <ul className="flex flex-col gap-1.5">
                 {flaggedTransactions.map((tx) => {
                   const highRisk = tx.score >= 0.8;
@@ -256,6 +258,7 @@ export function IntegrityPanel({
                   );
                 })}
               </ul>
+              )}
             </section>
           )}
         </div>

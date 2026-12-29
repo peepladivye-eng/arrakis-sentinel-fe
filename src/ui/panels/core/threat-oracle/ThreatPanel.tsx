@@ -182,14 +182,7 @@ export function ThreatPanel({
                     <span className="font-mono text-sm tabular-nums font-semibold text-text">
                       {spot.score}
                     </span>
-                    <button
-                      type="button"
-                      aria-label={`${coreCopy.core.threat.focusButtonLabel} ${spot.cellLabel}`}
-                      onClick={(e) => { e.stopPropagation(); onSelectHotspot?.(spot.id); }}
-                      className="flex h-6 w-6 items-center justify-center rounded border border-line bg-surface-2/60 text-text-dim transition-colors duration-fast ease-out hover:border-spice hover:text-spice focus-visible:ring-2 focus-visible:ring-[var(--accent-interactive)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg)]"
-                    >
-                      <RegistryIcon name="crosshair" aria-hidden="true" className="h-3.5 w-3.5" />
-                    </button>
+                    <RegistryIcon name="crosshair" aria-hidden="true" className="h-3.5 w-3.5 text-text-dim" />
                   </div>
                 );
 

@@ -33,11 +33,37 @@ export const theme = {
   },
   "fonts": {
     "display": "\"Instrument Serif\", Georgia, serif",
-    "sans": "\"IBM Plex Sans\", system-ui, sans-serif",
-    "mono": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace"
+    "sans": "Inter, system-ui, sans-serif",
+    "mono": "\"IBM Plex Mono\", ui-monospace, monospace"
   },
   "typography": {
     "minTextPx": 12
+  },
+  "semantic": {
+    "surface-chrome": "#14100C",
+    "surface-recessed": "#0B0907",
+    "surface-projector": "#F5EDD8",
+    "surface-overlay": "#14100C",
+    "surface-selected": "#2A1F14",
+    "surface-map-label": "#1C1611",
+    "surface-status-nominal": "#0F2318",
+    "surface-status-warning": "#2A1E08",
+    "surface-status-critical": "#2A0F10",
+    "border-subtle": "#2B221A",
+    "text-primary": "#EDE3D3",
+    "text-secondary": "#A39684",
+    "accent-interactive": "#E8923A",
+    "status-nominal": "#3FD1A5",
+    "status-warning": "#F2C14E",
+    "status-critical": "#E5484D",
+    "status-info": "#5BC0E8",
+    "data-solari": "#E8923A",
+    "map-terrain": "#C79A66",
+    "map-route": "#E8923A",
+    "map-risk-upper-bound": "#E5484D",
+    "map-thumper": "#F2C14E",
+    "font-sans": "Inter, system-ui, sans-serif",
+    "font-telemetry": "\"IBM Plex Mono\", ui-monospace, monospace"
   },
   "scene": {
     "sand": {

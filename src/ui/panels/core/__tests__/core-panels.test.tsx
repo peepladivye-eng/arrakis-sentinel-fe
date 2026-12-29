@@ -18,6 +18,7 @@ import { eventDockFixture } from '../event-dock/EventDock.fixtures';
 import { EntityCard } from '../entity-card/EntityCard';
 import { entityCardFixture } from '../entity-card/EntityCard.fixtures';
 import { coreCopy } from '../../../../config/copy/core.en';
+import { shellCopy } from '../../../../config/copy/shell.en';
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(
@@ -63,7 +64,7 @@ describe('Core panels (Stream D)', () => {
       fireEvent.click(screen.getByRole('button', { name: /4x/i }));
       expect(onSpeedChange).toHaveBeenCalledWith(4);
 
-      fireEvent.click(screen.getByRole('button', { name: coreCopy.core.policies.baseline }));
+      fireEvent.click(screen.getByRole('button', { name: shellCopy.policy.conserve }));
       expect(onPolicyChange).toHaveBeenCalledWith('baseline');
 
       const focusable = getFocusableElements(container);
@@ -72,8 +73,8 @@ describe('Core panels (Stream D)', () => {
       expect(focusable[0]).toHaveAttribute('aria-label', expect.stringMatching(/Pause/i));
       expect(focusable[1]).toHaveTextContent('1x');
       expect(focusable[4]).toHaveTextContent('8x');
-      expect(focusable[5]).toHaveTextContent(coreCopy.core.policies.baseline);
-      expect(focusable[7]).toHaveTextContent(coreCopy.core.policies.sentinel_full);
+      expect(focusable[5]).toHaveTextContent(shellCopy.policy.conserve);
+      expect(focusable[7]).toHaveTextContent(shellCopy.policy.extract);
     });
 
     it('renders empty and error states with retry', () => {

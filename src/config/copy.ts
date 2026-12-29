@@ -17,6 +17,21 @@ export interface CopySchema {
     labLinkLabel: string;
   };
   roles: Record<string, string>;
+  policy: {
+    label: string;
+    conserve: string;
+    balanced: string;
+    extract: string;
+  };
+  header: {
+    missionClock: string;
+    sourceLabel: string;
+    tapeBadge: string;
+    liveBadge: string;
+    presentationMode: string;
+    qualityLabel: string;
+    roleLabel: string;
+  };
   panels: Record<string, string>;
   kit: {
     heading: string;

@@ -1,0 +1,42 @@
+{
+  "variableCollections": [
+    {
+      "id": "coll:semantic",
+      "name": "Arrakis Sentinel / Semantic",
+      "defaultModeId": "mode:default",
+      "modes": [{ "modeId": "mode:default", "name": "default" }],
+      "variableIds": [
+        "var:surface-chrome","var:surface-recessed","var:surface-projector","var:surface-overlay",
+        "var:surface-selected","var:surface-map-label","var:surface-status-nominal",
+        "var:surface-status-warning","var:surface-status-critical","var:border-subtle",
+        "var:text-primary","var:text-secondary","var:accent-interactive","var:status-nominal",
+        "var:status-warning","var:status-critical","var:status-info","var:data-solari",
+        "var:map-terrain","var:map-route","var:map-risk-upper-bound","var:map-thumper"
+      ]
+    }
+  ],
+  "variables": [
+    {"id":"var:surface-chrome","name":"semantic/surface-chrome","resolvedType":"COLOR","valuesByMode":{"mode:default":"#14100C"}},
+    {"id":"var:surface-recessed","name":"semantic/surface-recessed","resolvedType":"COLOR","valuesByMode":{"mode:default":"#0B0907"}},
+    {"id":"var:surface-projector","name":"semantic/surface-projector","resolvedType":"COLOR","valuesByMode":{"mode:default":"#F5EDD8"}},
+    {"id":"var:surface-overlay","name":"semantic/surface-overlay","resolvedType":"COLOR","valuesByMode":{"mode:default":"#14100C"}},
+    {"id":"var:surface-selected","name":"semantic/surface-selected","resolvedType":"COLOR","valuesByMode":{"mode:default":"#2A1F14"}},
+    {"id":"var:surface-map-label","name":"semantic/surface-map-label","resolvedType":"COLOR","valuesByMode":{"mode:default":"#1C1611"}},
+    {"id":"var:surface-status-nominal","name":"semantic/surface-status-nominal","resolvedType":"COLOR","valuesByMode":{"mode:default":"#0F2318"}},
+    {"id":"var:surface-status-warning","name":"semantic/surface-status-warning","resolvedType":"COLOR","valuesByMode":{"mode:default":"#2A1E08"}},
+    {"id":"var:surface-status-critical","name":"semantic/surface-status-critical","resolvedType":"COLOR","valuesByMode":{"mode:default":"#2A0F10"}},
+    {"id":"var:border-subtle","name":"semantic/border-subtle","resolvedType":"COLOR","valuesByMode":{"mode:default":"#2B221A"}},
+    {"id":"var:text-primary","name":"semantic/text-primary","resolvedType":"COLOR","valuesByMode":{"mode:default":"#EDE3D3"}},
+    {"id":"var:text-secondary","name":"semantic/text-secondary","resolvedType":"COLOR","valuesByMode":{"mode:default":"#A39684"}},
+    {"id":"var:accent-interactive","name":"semantic/accent-interactive","resolvedType":"COLOR","valuesByMode":{"mode:default":"#E8923A"}},
+    {"id":"var:status-nominal","name":"semantic/status-nominal","resolvedType":"COLOR","valuesByMode":{"mode:default":"#3FD1A5"}},
+    {"id":"var:status-warning","name":"semantic/status-warning","resolvedType":"COLOR","valuesByMode":{"mode:default":"#F2C14E"}},
+    {"id":"var:status-critical","name":"semantic/status-critical","resolvedType":"COLOR","valuesByMode":{"mode:default":"#E5484D"}},
+    {"id":"var:status-info","name":"semantic/status-info","resolvedType":"COLOR","valuesByMode":{"mode:default":"#5BC0E8"}},
+    {"id":"var:data-solari","name":"semantic/data-solari","resolvedType":"COLOR","valuesByMode":{"mode:default":"#E8923A"}},
+    {"id":"var:map-terrain","name":"semantic/map-terrain","resolvedType":"COLOR","valuesByMode":{"mode:default":"#C79A66"}},
+    {"id":"var:map-route","name":"semantic/map-route","resolvedType":"COLOR","valuesByMode":{"mode:default":"#E8923A"}},
+    {"id":"var:map-risk-upper-bound","name":"semantic/map-risk-upper-bound","resolvedType":"COLOR","valuesByMode":{"mode:default":"#E5484D"}},
+    {"id":"var:map-thumper","name":"semantic/map-thumper","resolvedType":"COLOR","valuesByMode":{"mode:default":"#F2C14E"}}
+  ]
+}

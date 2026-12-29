@@ -3,6 +3,7 @@
 export type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 export type IconName =
+  // Original set
   | 'play'
   | 'pause'
   | 'shield-check'
@@ -13,7 +14,30 @@ export type IconName =
   | 'activity'
   | 'layers'
   | 'close'
-  | 'crosshair';
+  // ui lane addition
+  | 'crosshair'
+  // main lane additions (foundation)
+  | 'brand-dark'
+  | 'brand-recessed'
+  | 'brand-projector'
+  | 'shield-trusted'
+  | 'shield-degraded'
+  | 'shield-compromised'
+  | 'alert-info'
+  | 'alert-warning'
+  | 'alert-critical'
+  | 'entity-harvester'
+  | 'entity-carrier'
+  | 'entity-outpost'
+  | 'entity-refinery'
+  | 'entity-depot'
+  | 'entity-sensor'
+  | 'north-arrow'
+  | 'map-scale'
+  | 'playback'
+  | 'presentation'
+  | 'source-tape'
+  | 'clock-utc';
 
 interface ParsedIcon {
   viewBox: string;

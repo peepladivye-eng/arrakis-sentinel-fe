@@ -3,4 +3,4 @@ import { PlaceholderPanel } from '../../PlaceholderPanel';
 
 export const id: PanelId = 'committed-ledger-strip';
 export const component = PlaceholderPanel;
-export const allowedRegions: readonly RegionId[] = ['center', 'overlay'];
+export const allowedRegions: readonly RegionId[] = ['bottom', 'overlay'];

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { copy } from '../../../../config/copy';
 import { coreCopy } from '../../../../config/copy/core.en';
+import { shellCopy } from '../../../../config/copy/shell.en';
+import { RegistryIcon } from '../../../../icons/registry';
 import { Badge, Chip, Gauge, IconButton, Kbd, Panel } from '../../../primitives';
 import { healthTone } from '../shared/format';
 import { getShortcutKey } from '../shared/keymap';
@@ -72,9 +74,9 @@ export function TopBar({
   const ringTone = healthTone(clampedHealth);
 
   const policyLabelMap: Record<TopBarPolicy, string> = {
-    baseline: coreCopy.core.policies.baseline,
-    sentinel_no_trust: coreCopy.core.policies.sentinel_no_trust,
-    sentinel_full: coreCopy.core.policies.sentinel_full,
+    baseline: shellCopy.policy.conserve,
+    sentinel_no_trust: shellCopy.policy.balanced,
+    sentinel_full: shellCopy.policy.extract,
   };
 
   return (
@@ -83,19 +85,33 @@ export function TopBar({
         <PanelErrorState message={error} onRetry={onRetry} testId="top-bar-error" />
       ) : (
         <div className="flex h-full flex-wrap items-center justify-between gap-2">
+          {/* Brand section */}
           <div className="flex shrink-0 items-center gap-2.5">
-            <span className="whitespace-nowrap font-display text-xl leading-none tracking-wide text-text">
-              {copy.app.title}
-            </span>
+            <div className="flex items-center gap-1.5">
+              <RegistryIcon
+                name="brand-dark"
+                width={20}
+                height={20}
+                aria-hidden="true"
+              />
+              <span className="whitespace-nowrap font-sans text-xl leading-none tracking-wide text-text">
+                {copy.app.title}
+              </span>
+            </div>
             {isMock && (
               <Badge tone="warn" icon="alert-triangle">
                 {copy.app.mockBadge}
               </Badge>
             )}
             {role && (
-              <span className="hidden items-center gap-1 font-mono text-xs text-text-dim xl:inline-flex">
-                <span>{copy.app.roleLabel}</span>
-                <span className="uppercase text-text">{role}</span>
+              <span
+                className="hidden items-center gap-1 rounded px-2 py-0.5 font-mono text-xs xl:inline-flex"
+                style={{
+                  background: 'var(--semantic-surface-selected)',
+                  color: 'var(--semantic-accent-interactive)',
+                }}
+              >
+                <span className="uppercase">{role}</span>
               </span>
             )}
           </div>
@@ -130,10 +146,17 @@ export function TopBar({
               </div>
 
               <div className="flex items-center gap-2">
+                {/* Mission clock */}
                 <div
                   className="flex items-center gap-2 rounded border border-line bg-surface-1 px-2 py-0.5 font-mono text-xs"
                   aria-label={coreCopy.core.topBar.clockLabel}
                 >
+                  <span
+                    className="hidden text-text-dim xl:inline"
+                    style={{ color: 'var(--semantic-text-secondary)' }}
+                  >
+                    {shellCopy.header.missionClock}
+                  </span>
                   <span className="tabular-nums text-text">{simTime}</span>
                   <span className="text-text-dim">{coreCopy.core.common.tickPrefix}</span>
                   <span data-testid={tickTestId} className="tabular-nums text-spice">
@@ -141,6 +164,7 @@ export function TopBar({
                   </span>
                 </div>
 
+                {/* Play / speed controls */}
                 <div
                   className="flex items-center gap-1"
                   role="group"
@@ -179,6 +203,7 @@ export function TopBar({
                   })}
                 </div>
 
+                {/* Policy chips */}
                 <div
                   className="flex items-center gap-1"
                   role="group"
@@ -201,6 +226,18 @@ export function TopBar({
                     </Kbd>
                   )}
                 </div>
+
+                {/* Source chip */}
+                <span
+                  className="hidden items-center gap-1 rounded px-2 py-0.5 font-mono text-xs xl:inline-flex"
+                  style={{
+                    background: 'var(--semantic-surface-chrome)',
+                    border: '1px solid var(--semantic-accent-interactive)',
+                  }}
+                >
+                  <span className="text-text-dim">{shellCopy.header.sourceLabel}</span>
+                  <span className="text-text">{shellCopy.header.tapeBadge}</span>
+                </span>
 
                 {actionsSlot}
               </div>

@@ -82,3 +82,10 @@ export {
   createEntityCardFixture,
   entityCardFixture,
 } from './entity-card/EntityCard.fixtures';
+
+export { LayersPanel, type LayerToggle, type LayersPanelProps } from './layers-panel/index';
+export { WaterReservesPanel, type WaterStatus, type WaterReservesPanelProps } from './water-reserves/index';
+export { AssetIntegrityPanel, type IntegrityStatus, type AssetIntegrityPanelProps } from './asset-integrity/index';
+export { SolariReservePanel, type SolariReservePanelProps } from './solari-reserve/index';
+export { MapNavPanel, type MapNavPanelProps } from './map-nav/index';
+export { MapKeyPanel, type MapKeyItem, type MapKeyPanelProps } from './map-key/index';

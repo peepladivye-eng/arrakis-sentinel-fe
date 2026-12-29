@@ -3,4 +3,4 @@ import { PlaceholderPanel } from '../../PlaceholderPanel';
 
 export const id: PanelId = 'tape-replay';
 export const component = PlaceholderPanel;
-export const allowedRegions: readonly RegionId[] = ['center', 'overlay'];
+export const allowedRegions: readonly RegionId[] = ['bottom', 'overlay'];

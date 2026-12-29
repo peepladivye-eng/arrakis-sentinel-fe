@@ -1,24 +1,27 @@
-﻿export type RegionId =
-  | 'top'
-  | 'left'
-  | 'center'
-  | 'right'
-  | 'bottom'
-  | 'floating'
-  | 'overlay';
+﻿export type RegionId = 'top' | 'left' | 'right' | 'bottom' | 'floating' | 'overlay';
 
 export type PanelId =
+  // Original + main lane additions
   | 'top-bar'
   | 'threat-oracle'
   | 'water-ledger'
-  | 'water-forecast'
   | 'integrity'
   | 'timeline'
   | 'event-dock'
   | 'entity-card'
+  | 'impact'
+  | 'field-unit'
+  | 'action-log'
+  | 'tour-bar'
+  | 'layers-panel'
+  | 'water-reserves'
+  | 'asset-integrity'
+  | 'solari-reserve'
+  | 'map-nav'
+  | 'map-key'
+  // ui lane additions
+  | 'water-forecast'
   | 'entity-inspector'
-  | 'impact'
-  | 'impact'
   | 'policy-impact'
   | 'policy-frontier'
   | 'tape-replay'
@@ -26,10 +29,7 @@ export type PanelId =
   | 'ledger-editor'
   | 'auditor-tactical-map'
   | 'committed-ledger-strip'
-  | 'fraud-reason-codes'
-  | 'field-unit'
-  | 'action-log'
-  | 'tour-bar';
+  | 'fraud-reason-codes';
 
 export interface PanelPlacement {
   id: PanelId;
@@ -73,39 +73,42 @@ export const layoutConfig: LayoutConfig = {
       widthPx: 340,
       visible: true,
       panels: [
-        { id: 'threat-oracle', order: 0, heightFraction: 0.45 },
-        { id: 'water-ledger', order: 1, heightFraction: 0.55 },
+        { id: 'threat-oracle', order: 0, heightFraction: 0.35 },
+        { id: 'layers-panel',  order: 1, heightFraction: 0.65 },
       ],
-    },
-    center: {
-      id: 'center',
-      visible: false,
-      panels: [],
     },
     right: {
       id: 'right',
       widthPx: 360,
       visible: true,
-      panels: [{ id: 'integrity', order: 0, heightFraction: 1 }],
+      panels: [
+        { id: 'water-reserves',  order: 0, heightFraction: 0.25 },
+        { id: 'asset-integrity', order: 1, heightFraction: 0.25 },
+        { id: 'solari-reserve',  order: 2, heightFraction: 0.25 },
+        { id: 'map-nav',         order: 3, heightFraction: 0.25 },
+      ],
     },
     bottom: {
       id: 'bottom',
-      heightPx: 120,
+      heightPx: 160,
       visible: true,
-      panels: [{ id: 'timeline', order: 0, heightPx: 120 }],
+      panels: [
+        { id: 'map-key',  order: 0, heightPx: 40 },
+        { id: 'timeline', order: 1, heightPx: 120 },
+      ],
     },
     floating: {
       id: 'floating',
       visible: true,
-      panels: [{ id: 'event-dock', order: 0, widthPx: 360, heightPx: 88 }],
+      panels: [{ id: 'event-dock', order: 0, widthPx: 1200, heightPx: 88 }],
     },
     overlay: {
       id: 'overlay',
       visible: false,
       panels: [
         { id: 'entity-inspector', order: 0, widthPx: 320 },
-        { id: 'impact', order: 1, widthPx: 640 },
-        { id: 'tour-bar', order: 2, widthPx: 560 },
+        { id: 'impact',           order: 1, widthPx: 640 },
+        { id: 'tour-bar',         order: 2, widthPx: 560 },
       ],
     },
   },
