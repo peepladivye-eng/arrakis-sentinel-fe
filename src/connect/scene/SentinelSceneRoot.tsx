@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ACESFilmicToneMapping } from 'three';
 import type { Snapshot } from '../../api/types';
@@ -29,7 +29,8 @@ import {
   type DisturbanceRef,
   type WorldEnvRef,
 } from '../../scene/world/types';
-import { shouldRenderLegacyTerrain, World } from '../../scene/world/World';
+import { shouldRenderLegacyTerrain } from '../../scene/world/legacy';
+import { World } from '../../scene/world/World';
 import { ConnectedCameraDirector } from '../camera';
 import { ConnectedFx } from '../fx';
 import type { ConnectRuntime } from '../runtime';
