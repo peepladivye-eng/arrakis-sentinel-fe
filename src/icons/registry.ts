@@ -12,7 +12,28 @@ export type IconName =
   | 'spice'
   | 'activity'
   | 'layers'
-  | 'close';
+  | 'close'
+  | 'brand-dark'
+  | 'brand-recessed'
+  | 'brand-projector'
+  | 'shield-trusted'
+  | 'shield-degraded'
+  | 'shield-compromised'
+  | 'alert-info'
+  | 'alert-warning'
+  | 'alert-critical'
+  | 'entity-harvester'
+  | 'entity-carrier'
+  | 'entity-outpost'
+  | 'entity-refinery'
+  | 'entity-depot'
+  | 'entity-sensor'
+  | 'north-arrow'
+  | 'map-scale'
+  | 'playback'
+  | 'presentation'
+  | 'source-tape'
+  | 'clock-utc';
 
 interface ParsedIcon {
   viewBox: string;

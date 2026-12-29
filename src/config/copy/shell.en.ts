@@ -12,6 +12,23 @@ export const shellCopy = {
     planner: 'Planner',
     field: 'Field',
     auditor: 'Auditor',
+    commander: 'Commander',
+    fieldCrew: 'Field Crew',
+  },
+  policy: {
+    label: 'POLICY FLIP',
+    conserve: 'Conserve',
+    balanced: 'Balanced',
+    extract: 'Extract',
+  },
+  header: {
+    missionClock: 'MISSION CLOCK · UTC',
+    sourceLabel: 'SOURCE',
+    tapeBadge: 'TAPE',
+    liveBadge: 'LIVE',
+    presentationMode: 'Presentation',
+    qualityLabel: 'QUALITY TIER',
+    roleLabel: 'ROLE SWITCH',
   },
   panels: {
     'top-bar': 'Top Bar',

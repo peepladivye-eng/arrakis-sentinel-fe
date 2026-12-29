@@ -12,7 +12,7 @@ Recorded per `AGENTS.md` rule F12 for any dependency added beyond those explicit
 - `zustand` — State store dependency (named in stack).
 - `framer-motion` — Motion utilities respecting reduced-motion (named in stack).
 - `d3-scale`, `d3-shape` — Scales and SVG shape generators for `Whisker`, `Sparkline`, `Gauge` (named in stack).
-- `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`, `@fontsource/instrument-serif` — Self-hosted fonts for offline compliance (F15).
+- `@fontsource/inter`, `@fontsource/ibm-plex-mono`, `@fontsource/instrument-serif` — Self-hosted fonts for offline compliance (F15). `inter` serves the `font-sans` / `font-display` token; `ibm-plex-mono` serves the `font-telemetry` token; `instrument-serif` serves the `display` token.
 
 ## Extra / peer dependencies
 
@@ -25,3 +25,11 @@ Recorded per `AGENTS.md` rule F12 for any dependency added beyond those explicit
 - `tailwindcss@^3.4.17` — Pinned to Tailwind v3 so `tailwind.config.ts` reads `src/theme/tokens.json` directly as required.
 
 No `tsx` or `ts-node` is installed: `scripts/build-tokens.ts` runs directly on Node 24 native TypeScript execution.
+
+## @fontsource/inter
+Version: latest  
+Reason: Self-hosted Inter web font per F15 and designer handoff (font-sans token). Avoids Google Fonts CDN call at runtime.
+
+## @fontsource/ibm-plex-mono
+Version: latest  
+Reason: Self-hosted IBM Plex Mono web font per F15 and designer handoff (font-telemetry token). Avoids CDN call at runtime.

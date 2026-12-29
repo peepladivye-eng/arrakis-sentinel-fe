@@ -30,6 +30,7 @@ export interface DesignTokens {
   typography: {
     minTextPx: number;
   };
+  semantic?: Record<string, string>;
   scene?: {
     sand: Record<string, string>;
     sky: Record<string, string>;
@@ -99,6 +100,17 @@ export function generateTokensCss(tokens: DesignTokens): string {
         const kebab = name.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
         lines.push(`  --scene-${group}-${kebab}: ${hex};`);
         lines.push(`  --scene-${group}-${kebab}-rgb: ${hexToRgbChannels(hex)};`);
+      }
+    }
+  }
+
+  if (tokens.semantic) {
+    for (const [name, value] of Object.entries(tokens.semantic)) {
+      if (value.startsWith('#')) {
+        lines.push(`  --semantic-${name}: ${value};`);
+        lines.push(`  --semantic-${name}-rgb: ${hexToRgbChannels(value)};`);
+      } else {
+        lines.push(`  --semantic-${name}: ${value};`);
       }
     }
   }

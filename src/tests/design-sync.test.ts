@@ -208,7 +208,7 @@ describe('design-sync icon importer', () => {
     expect(keys).toContain('water');
     expect(keys).toContain('spice');
     expect(keys).toContain('shield-check');
-    expect(keys.length).toBe(10);
+    expect(keys.length).toBe(31);
   });
 
   it('normalizes SVGs: strips ids, enforces viewBox 24, rewrites fills/strokes to currentColor', () => {
@@ -254,12 +254,33 @@ describe('design-sync icon importer', () => {
     expect(report.extra).toEqual(['extra-badge']);
     expect(report.missing).toEqual([
       'activity',
+      'alert-critical',
+      'alert-info',
       'alert-triangle',
+      'alert-warning',
+      'brand-dark',
+      'brand-projector',
+      'brand-recessed',
+      'clock-utc',
       'close',
+      'entity-carrier',
+      'entity-depot',
+      'entity-harvester',
+      'entity-outpost',
+      'entity-refinery',
+      'entity-sensor',
       'layers',
+      'map-scale',
+      'north-arrow',
       'pause',
+      'playback',
+      'presentation',
       'shield-check',
+      'shield-compromised',
+      'shield-degraded',
+      'shield-trusted',
       'shield-x',
+      'source-tape',
     ]);
 
     const copiedFiles = fs.readdirSync(path.join(tempRoot, 'src', 'icons', 'svg')).sort();
@@ -273,7 +294,7 @@ describe('design-sync icon importer', () => {
     }
 
     const formatted = formatIconReport(report);
-    expect(formatted).toContain('Missing icons (7)');
+    expect(formatted).toContain('Missing icons (28)');
     expect(formatted).toContain('Extra icons ignored (1): extra-badge');
   });
 });
