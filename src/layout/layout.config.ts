@@ -1,14 +1,32 @@
-export type RegionId = 'top' | 'left' | 'right' | 'bottom' | 'floating' | 'overlay';
+﻿export type RegionId =
+  | 'top'
+  | 'left'
+  | 'center'
+  | 'right'
+  | 'bottom'
+  | 'floating'
+  | 'overlay';
 
 export type PanelId =
   | 'top-bar'
   | 'threat-oracle'
   | 'water-ledger'
+  | 'water-forecast'
   | 'integrity'
   | 'timeline'
   | 'event-dock'
   | 'entity-card'
+  | 'entity-inspector'
   | 'impact'
+  | 'impact'
+  | 'policy-impact'
+  | 'policy-frontier'
+  | 'tape-replay'
+  | 'rescue-dispatch'
+  | 'ledger-editor'
+  | 'auditor-tactical-map'
+  | 'committed-ledger-strip'
+  | 'fraud-reason-codes'
   | 'field-unit'
   | 'action-log'
   | 'tour-bar';
@@ -32,12 +50,13 @@ export interface RegionConfig {
 export interface LayoutConfig {
   referenceWidthPx: number;
   referenceHeightPx: number;
+  /** When set, layouts below this viewport width use a mobile stacking arrangement. */
+  mobileBreakpointPx?: number;
   regions: Record<RegionId, RegionConfig>;
 }
 
 /**
- * 1920x1080 layout configuration matching docs/PLAN.md section 7.
- * All panel placement is data (AGENTS.md F2).
+ * 1920x1080 default layout. All panel placement is data (AGENTS.md F2).
  */
 export const layoutConfig: LayoutConfig = {
   referenceWidthPx: 1920,
@@ -57,6 +76,11 @@ export const layoutConfig: LayoutConfig = {
         { id: 'threat-oracle', order: 0, heightFraction: 0.45 },
         { id: 'water-ledger', order: 1, heightFraction: 0.55 },
       ],
+    },
+    center: {
+      id: 'center',
+      visible: false,
+      panels: [],
     },
     right: {
       id: 'right',
@@ -79,7 +103,7 @@ export const layoutConfig: LayoutConfig = {
       id: 'overlay',
       visible: false,
       panels: [
-        { id: 'entity-card', order: 0, widthPx: 320 },
+        { id: 'entity-inspector', order: 0, widthPx: 320 },
         { id: 'impact', order: 1, widthPx: 640 },
         { id: 'tour-bar', order: 2, widthPx: 560 },
       ],

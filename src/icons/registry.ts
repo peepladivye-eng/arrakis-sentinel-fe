@@ -1,4 +1,4 @@
-import { createElement, type ComponentType, type SVGProps } from 'react';
+﻿import { createElement, type ComponentType, type SVGProps } from 'react';
 
 export type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -12,7 +12,8 @@ export type IconName =
   | 'spice'
   | 'activity'
   | 'layers'
-  | 'close';
+  | 'close'
+  | 'crosshair';
 
 interface ParsedIcon {
   viewBox: string;
