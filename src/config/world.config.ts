@@ -50,6 +50,88 @@ export interface SandTierConfig {
   readonly ridgeSegmentsZ: number;
 }
 
+// W2 atmosphere lane types
+export type WorldPostEffectId =
+  | 'ssao'
+  | 'godrays'
+  | 'bloom'
+  | 'smaa'
+  | 'vignette'
+  | 'tonemapping';
+
+export interface WorldPostTierFlags {
+  readonly smaa: boolean;
+  readonly bloom: boolean;
+  readonly vignette: boolean;
+  readonly ssao: boolean;
+  readonly godrays: boolean;
+}
+
+export interface WorldFogQualityFlags {
+  readonly enableNoise: boolean;
+  readonly enableInScatter: boolean;
+}
+
+// W1 terrain lane types
+export interface WorldTerrainConfig {
+  readonly blendWidth: number;
+  readonly defaultSeed: number;
+  readonly ridgeOctaves: number;
+  readonly ridgeLacunarity: number;
+  readonly ridgeGain: number;
+  readonly ridgeWarpFreq: number;
+  readonly asymWindwardPower: number;
+  readonly asymSlipFacePower: number;
+  readonly asymCrestBias: number;
+  readonly crestRippleFreq: number;
+  readonly crestRippleAmp: number;
+  readonly rockOutcropScale: number;
+  readonly rockOutcropThreshold: number;
+  readonly rockOutcropSoftness: number;
+  readonly rockOutcropHeight: number;
+  readonly spiceTintStrength: number;
+  readonly skirtDepthFactor: number;
+  readonly geomorphStart: number;
+  readonly geomorphEnd: number;
+  readonly bakeResolution: number;
+  readonly maxAnisotropy: number;
+  readonly rippleTileMeters: number;
+  readonly normalStrength: number;
+  readonly rippleFadeStart: number;
+  readonly rippleFadeEnd: number;
+  readonly macroNormalEps: number;
+  readonly softShadowEnabled: Readonly<Record<QualityTierName, boolean>>;
+  readonly shadowRayMaxDist: number;
+  readonly shadowSoftness: number;
+  readonly shadowBias: number;
+  readonly shadowTintStrength: number;
+  readonly sandRoughnessPacked: number;
+  readonly sandRoughnessLoose: number;
+  readonly rockRoughness: number;
+  readonly cavityAoStrength: number;
+  readonly glitterStrength: number;
+  readonly glitterPower: number;
+  readonly glitterTileScale: number;
+  readonly streakScale: number;
+  readonly streakSpeed: number;
+  readonly streakStrength: number;
+  readonly sssWrap: number;
+  readonly sssStrength: number;
+  readonly sheenStrength: number;
+  readonly sheenRoughness: number;
+  readonly rimIntensity: number;
+  readonly rimPower: number;
+  readonly hemiIntensity: number;
+  readonly ambientIntensity: number;
+  readonly shadowMapSize: Readonly<Record<QualityTierName, number>>;
+  readonly shadowCameraExtent: number;
+  readonly shadowCameraNear: number;
+  readonly shadowCameraFar: number;
+  readonly directionalShadowBias: number;
+  readonly directionalShadowNormalBias: number;
+  readonly sandDesaturation: number;
+}
+
 export interface WorldConfig {
   readonly enabled: boolean;
   readonly useLegacyTerrain: boolean;
@@ -117,6 +199,91 @@ export interface WorldConfig {
     readonly fadeEndDistance: number;
   };
   readonly exposure: number;
+  // W1 terrain lane
+  readonly terrain: WorldTerrainConfig;
+  // W2 atmosphere lane
+  readonly sky: {
+    readonly radiusFraction: number;
+    readonly rayleighStrength: number;
+    readonly mieStrength: number;
+    readonly mieAnisotropy: number;
+    readonly sunDiscCosAngle: number;
+    readonly sunDiscSoftness: number;
+    readonly sunDiscIntensity: number;
+    readonly sunGlowPower: number;
+    readonly sunGlowIntensity: number;
+    readonly horizonPower: number;
+    readonly stormHazeDesat: number;
+    readonly groundBounceBlend: number;
+    readonly zenithToken: SkyColorToken;
+    readonly horizonToken: SkyColorToken;
+    readonly sunToken: SkyColorToken;
+    readonly groundToken: SkyColorToken;
+    readonly ambientToken: SkyColorToken;
+    readonly envMapSunAngleDegThreshold: number;
+    readonly envMapWeatherThreshold: number;
+    readonly envMapIntensityThreshold: number;
+    readonly sunProxyDistanceFraction: number;
+    readonly sunProxyRadius: number;
+  };
+  readonly fog: {
+    readonly clearToken: FogColorToken;
+    readonly stormToken: FogColorToken;
+    readonly horizonToken: FogColorToken;
+    readonly dustRimToken: RimColorToken;
+    readonly clearMinDensity: number;
+    readonly stormMaxDensity: number;
+    readonly densityCurvePower: number;
+    readonly maxDistanceFactor: number;
+    readonly heightBase: number;
+    readonly heightFalloff: number;
+    readonly heightScale: number;
+    readonly inScatterStrength: number;
+    readonly inScatterG: number;
+    readonly stormFieldMultiplier: number;
+    readonly stormNoiseScale: number;
+    readonly stormNoiseStrength: number;
+    readonly stormNoiseSpeed: number;
+    readonly skyMatchHorizonBlend: number;
+    readonly qualityFlags: Readonly<Record<FogQualityLevel, WorldFogQualityFlags>>;
+  };
+  readonly dust: {
+    readonly wallCount: number;
+    readonly layerCount: number;
+    readonly sheetWidth: number;
+    readonly sheetHeight: number;
+    readonly activeThreshold: number;
+    readonly baseOpacity: number;
+    readonly maxOpacity: number;
+    readonly scrollSpeed: number;
+    readonly colorToken: FogColorToken;
+    readonly rimColorToken: RimColorToken;
+  };
+  readonly post: {
+    readonly exposure: number;
+    readonly toneMappingMode: 'ACES_FILMIC';
+    readonly bloomThreshold: number;
+    readonly bloomIntensity: number;
+    readonly bloomSmoothing: number;
+    readonly bloomMipmapBlur: boolean;
+    readonly vignetteOffset: number;
+    readonly vignetteDarkness: number;
+    readonly ssaoSamples: number;
+    readonly ssaoRings: number;
+    readonly ssaoRadius: number;
+    readonly ssaoIntensity: number;
+    readonly ssaoLuminanceInfluence: number;
+    readonly godRaysSamples: number;
+    readonly godRaysDensity: number;
+    readonly godRaysDecay: number;
+    readonly godRaysWeight: number;
+    readonly godRaysExposure: number;
+    readonly godRaysClampMax: number;
+    readonly heatHazeEnabled: boolean;
+    readonly multisampling: number;
+    readonly renderPriority: number;
+    readonly tiers: Readonly<Record<QualityTierName, WorldPostTierFlags>>;
+  };
   readonly tiers: Readonly<Record<QualityTierName, WorldTierConfig>>;
   readonly presets: Readonly<Record<WorldCameraPresetId, WorldCameraPreset>>;
   /** Lane W3 sand dynamics: disturbance displacement, ballistic grains, dust plumes, tremor ridge. */
@@ -304,6 +471,182 @@ export const worldConfig: WorldConfig = {
     fadeEndDistance: 340,
   },
   exposure: 1.05,
+  // W1 terrain lane
+  terrain: {
+    blendWidth: 10.0,
+    defaultSeed: 2027,
+    ridgeOctaves: 4,
+    ridgeLacunarity: 2.05,
+    ridgeGain: 0.48,
+    ridgeWarpFreq: 0.018,
+    asymWindwardPower: 0.72,
+    asymSlipFacePower: 2.35,
+    asymCrestBias: 0.68,
+    crestRippleFreq: 0.85,
+    crestRippleAmp: 0.08,
+    rockOutcropScale: 46.0,
+    rockOutcropThreshold: 0.78,
+    rockOutcropSoftness: 0.09,
+    rockOutcropHeight: 1.35,
+    spiceTintStrength: 0.14,
+    skirtDepthFactor: 2.2,
+    geomorphStart: 0.72,
+    geomorphEnd: 0.99,
+    bakeResolution: 512,
+    maxAnisotropy: 8,
+    rippleTileMeters: 8.0,
+    normalStrength: 0.72,
+    rippleFadeStart: 28.0,
+    rippleFadeEnd: 155.0,
+    macroNormalEps: 0.35,
+    softShadowEnabled: {
+      high: true,
+      medium: true,
+      low: false,
+    },
+    shadowRayMaxDist: 42.0,
+    shadowSoftness: 5.5,
+    shadowBias: 0.12,
+    shadowTintStrength: 0.38,
+    sandRoughnessPacked: 0.68,
+    sandRoughnessLoose: 0.92,
+    rockRoughness: 0.95,
+    cavityAoStrength: 0.58,
+    glitterStrength: 0.32,
+    glitterPower: 28.0,
+    glitterTileScale: 2.8,
+    streakScale: 0.11,
+    streakSpeed: 0.24,
+    streakStrength: 0.16,
+    sssWrap: 0.42,
+    sssStrength: 0.28,
+    sheenStrength: 0.22,
+    sheenRoughness: 0.72,
+    rimIntensity: 0.34,
+    rimPower: 3.4,
+    hemiIntensity: 0.62,
+    ambientIntensity: 0.18,
+    shadowMapSize: {
+      high: 2048,
+      medium: 1024,
+      low: 512,
+    },
+    shadowCameraExtent: 46,
+    shadowCameraNear: 10,
+    shadowCameraFar: 320,
+    directionalShadowBias: -0.0004,
+    directionalShadowNormalBias: 0.04,
+    sandDesaturation: 0.28,
+  },
+  // W2 atmosphere lane
+  sky: {
+    radiusFraction: 0.78,
+    rayleighStrength: 1.0,
+    mieStrength: 0.85,
+    mieAnisotropy: 0.78,
+    sunDiscCosAngle: 0.9994,
+    sunDiscSoftness: 0.0005,
+    sunDiscIntensity: 6.5,
+    sunGlowPower: 14.0,
+    sunGlowIntensity: 0.95,
+    horizonPower: 2.6,
+    stormHazeDesat: 0.52,
+    groundBounceBlend: 0.65,
+    zenithToken: 'zenith',
+    horizonToken: 'horizon',
+    sunToken: 'sun',
+    groundToken: 'ground',
+    ambientToken: 'ambient',
+    envMapSunAngleDegThreshold: 2.0,
+    envMapWeatherThreshold: 0.08,
+    envMapIntensityThreshold: 0.2,
+    sunProxyDistanceFraction: 0.62,
+    sunProxyRadius: 42,
+  },
+  fog: {
+    clearToken: 'clear',
+    stormToken: 'storm',
+    horizonToken: 'horizon',
+    dustRimToken: 'dust',
+    clearMinDensity: 0.0014,
+    stormMaxDensity: 0.0115,
+    densityCurvePower: 1.35,
+    maxDistanceFactor: 0.94,
+    heightBase: 0.0,
+    heightFalloff: 0.032,
+    heightScale: 1.0,
+    inScatterStrength: 0.48,
+    inScatterG: 0.72,
+    stormFieldMultiplier: 1.65,
+    stormNoiseScale: 0.022,
+    stormNoiseStrength: 0.28,
+    stormNoiseSpeed: 0.08,
+    skyMatchHorizonBlend: 0.62,
+    qualityFlags: {
+      high: { enableNoise: true, enableInScatter: true },
+      medium: { enableNoise: false, enableInScatter: true },
+      low: { enableNoise: false, enableInScatter: false },
+    },
+  },
+  dust: {
+    wallCount: 6,
+    layerCount: 3,
+    sheetWidth: 68,
+    sheetHeight: 24,
+    activeThreshold: 0.08,
+    baseOpacity: 0.14,
+    maxOpacity: 0.42,
+    scrollSpeed: 0.18,
+    colorToken: 'storm',
+    rimColorToken: 'dust',
+  },
+  post: {
+    exposure: 1.05,
+    toneMappingMode: 'ACES_FILMIC',
+    bloomThreshold: 0.92,
+    bloomIntensity: 0.34,
+    bloomSmoothing: 0.22,
+    bloomMipmapBlur: true,
+    vignetteOffset: 0.36,
+    vignetteDarkness: 0.44,
+    ssaoSamples: 16,
+    ssaoRings: 4,
+    ssaoRadius: 0.12,
+    ssaoIntensity: 1.4,
+    ssaoLuminanceInfluence: 0.6,
+    godRaysSamples: 40,
+    godRaysDensity: 0.94,
+    godRaysDecay: 0.92,
+    godRaysWeight: 0.28,
+    godRaysExposure: 0.32,
+    godRaysClampMax: 0.9,
+    heatHazeEnabled: false,
+    multisampling: 0,
+    renderPriority: 1,
+    tiers: {
+      high: {
+        smaa: true,
+        bloom: true,
+        vignette: true,
+        ssao: true,
+        godrays: true,
+      },
+      medium: {
+        smaa: true,
+        bloom: true,
+        vignette: true,
+        ssao: false,
+        godrays: false,
+      },
+      low: {
+        smaa: false,
+        bloom: false,
+        vignette: false,
+        ssao: false,
+        godrays: false,
+      },
+    },
+  },
   tiers: {
     high: {
       clipmap: {

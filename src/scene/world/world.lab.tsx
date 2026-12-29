@@ -34,7 +34,8 @@ import {
   createDisturbanceBuffer,
   pushDisturbance,
 } from './types';
-import { shouldRenderLegacyTerrain, World } from './World';
+import { shouldRenderLegacyTerrain } from './legacy';
+import { World } from './World';
 
 const LAB_SEED = 2027;
 const STORM_START_TICK = 120;
