@@ -1,20 +1,23 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import {
+  escrowEntryFixture,
   impactAssumptionsFixture,
   impactPoliciesFixture,
   ledgerBlocksFixture,
   paretoPlansFixture,
+  recordedEntryFixture,
   replayEntriesFixture,
   replayWarningTickFixture,
-  rescueAssignmentsFixture,
-  rescueUnsavedFixture,
 } from './extraFixtures';
 import { ImpactPanel } from './impact/ImpactPanel';
 import { LedgerEditor, type LedgerBlock } from './ledger-editor/LedgerEditor';
 import { ParetoPanel } from './pareto/ParetoPanel';
 import { PresentationToggle } from './presentation-toggle/PresentationToggle';
 import { ReplayPanel } from './replay/ReplayPanel';
-import { RescuePanel } from './rescue/RescuePanel';
+import { RescueDispatchPanel } from './rescue/RescuePanel';
+import { createRescueDispatchFixture } from './rescue/RescueDispatchPanel.fixtures';
+import { TapeReplayPanel } from './tape-replay/TapeReplayPanel';
+import { createTapeReplayFixture } from './tape-replay/TapeReplayPanel.fixtures';
 import { RoleSwitch, type ExtraRole } from './role-switch/RoleSwitch';
 import { Chip, Panel } from '../../primitives';
 
@@ -22,9 +25,14 @@ export function ExtraPanelsKitEntry() {
   const [role, setRole] = useState<ExtraRole>('planner');
   const [presentation, setPresentation] = useState<boolean>(false);
   const [selectedPlanId, setSelectedPlanId] = useState<string>('p-balanced');
-  const [judgeMode, setJudgeMode] = useState<boolean>(false);
+  const [judgeMode, setJudgeMode] = useState<boolean>(true);
   const [blocks, setBlocks] = useState<readonly LedgerBlock[]>(ledgerBlocksFixture);
   const [firstBadIndex, setFirstBadIndex] = useState<number | null>(null);
+  const [dispatchStatus, setDispatchStatus] = useState<'idle' | 'dispatched' | 'en_route'>('idle');
+  const [tapeSelected, setTapeSelected] = useState<string>('tape-04');
+
+  const rescueFixture = createRescueDispatchFixture();
+  const tapeFixture = createTapeReplayFixture();
 
   function handleEditBlock(index: number, newPayload: string) {
     setBlocks((prev) =>
@@ -43,7 +51,7 @@ export function ExtraPanelsKitEntry() {
 
   return (
     <div className="flex flex-col gap-margin">
-      <Panel title="Extra Controls (RoleSwitch & PresentationToggle)">
+      <Panel title="Extra Controls">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <RoleSwitch value={role} onChange={setRole} />
           <div className="flex items-center gap-3">
@@ -59,7 +67,28 @@ export function ExtraPanelsKitEntry() {
         policies={impactPoliciesFixture}
         assumptions={impactAssumptionsFixture}
         dataSource="mock"
+        activePolicyId="sentinel_no_trust"
       />
+
+      <div className="grid grid-cols-1 gap-margin lg:grid-cols-2">
+        <TapeReplayPanel
+          tapes={tapeFixture.tapes}
+          selectedTapeId={tapeSelected}
+          onSelectTape={setTapeSelected}
+          durationHHMM={tapeFixture.durationHHMM}
+          entityCount={tapeFixture.entityCount}
+          alertCount={tapeFixture.alertCount}
+          hashVerified={tapeFixture.hashVerified}
+          hashShort={tapeFixture.hashShort}
+          isMock
+        />
+        <RescueDispatchPanel
+          targetUnit={rescueFixture.targetUnit}
+          dispatchStatus={dispatchStatus}
+          onDispatch={() => setDispatchStatus('dispatched')}
+          isMock
+        />
+      </div>
 
       <div className="grid grid-cols-1 gap-margin lg:grid-cols-2">
         <ReplayPanel
@@ -68,19 +97,10 @@ export function ExtraPanelsKitEntry() {
           warningTick={replayWarningTickFixture}
           dataSource="mock"
         />
-        <ReplayPanel unitLabel="Empty Replay" entries={[]} dataSource="mock" />
-      </div>
-
-      <div className="grid grid-cols-1 gap-margin lg:grid-cols-2">
         <ParetoPanel
           plans={paretoPlansFixture}
           selectedId={selectedPlanId}
           onSelect={(plan) => setSelectedPlanId(plan.id)}
-          dataSource="mock"
-        />
-        <RescuePanel
-          assignments={rescueAssignmentsFixture}
-          unsaved={rescueUnsavedFixture}
           dataSource="mock"
         />
       </div>
@@ -89,6 +109,8 @@ export function ExtraPanelsKitEntry() {
         blocks={blocks}
         judgeMode={judgeMode}
         firstBadIndex={firstBadIndex}
+        escrowEntry={escrowEntryFixture}
+        recordedEntry={recordedEntryFixture}
         onEditBlock={handleEditBlock}
         onVerify={handleVerify}
         dataSource="mock"
@@ -98,6 +120,6 @@ export function ExtraPanelsKitEntry() {
 }
 
 export const id = 'extra-panels';
-export const title = 'Extra Panels (Stream E)';
+export const title = 'Extra Panels';
 export const order = 20;
 export const component = ExtraPanelsKitEntry;
