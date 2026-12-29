@@ -29,7 +29,8 @@ import {
   type DisturbanceRef,
   type WorldEnvRef,
 } from '../../scene/world/types';
-import { shouldRenderLegacyTerrain, World } from '../../scene/world/World';
+import { shouldRenderLegacyTerrain } from '../../scene/world/legacy';
+import { World } from '../../scene/world/World';
 import type { ConnectRuntime } from '../runtime';
 import {
   createTerrainHeightSampler,
