@@ -1,6 +1,6 @@
-import { extraCopy } from '../../../../config/copy/extra.en';
+﻿import { extraCopy } from '../../../../config/copy/extra.en';
 import { RegistryIcon } from '../../../../icons/registry';
-import { Badge, Panel, Stat, type StatTone } from '../../../primitives';
+import { Badge, Panel, Stat } from '../../../primitives';
 
 export type ImpactPolicyId = 'baseline' | 'sentinel_no_trust' | 'sentinel_full';
 export type ImpactDataSource = 'mock' | 'measured';
@@ -14,6 +14,10 @@ export interface PolicyImpactMetrics {
   readonly policy: ImpactPolicyId;
   readonly label?: string;
   readonly netProfit: number;
+  readonly grossYield: number;
+  readonly projectedCost: number;
+  readonly waterKl: number;
+  readonly deltaVsBase?: number;
   readonly lossAvoided: number;
   readonly lossAvoidedCi95?: PairedInterval | null;
   readonly harvestersLost: number;
@@ -30,22 +34,20 @@ export interface ImpactAssumption {
 
 export interface ImpactPanelProps {
   readonly policies: readonly [PolicyImpactMetrics, PolicyImpactMetrics, PolicyImpactMetrics];
-  readonly assumptions: readonly ImpactAssumption[];
+  readonly assumptions?: readonly ImpactAssumption[];
   readonly dataSource: ImpactDataSource;
+  readonly activePolicyId?: ImpactPolicyId;
   readonly title?: string;
   readonly currencyUnit?: string;
-  readonly shortageUnit?: string;
   readonly className?: string;
 }
 
 const copy = extraCopy.extra.impact;
 const badgeCopy = extraCopy.extra.badges;
 
-const policyToneMap: Record<ImpactPolicyId, StatTone> = {
-  baseline: 'default',
-  sentinel_no_trust: 'warn',
-  sentinel_full: 'trust',
-};
+function formatLarge(value: number): string {
+  return Math.round(value).toLocaleString('en-US');
+}
 
 function formatSigned(value: number): string {
   const rounded = Math.round(value);
@@ -55,153 +57,116 @@ function formatSigned(value: number): string {
   return '0';
 }
 
-function formatNumber(value: number): string {
-  return Math.round(value).toLocaleString('en-US');
-}
-
-function formatDecimal(value: number): string {
-  return Number.isInteger(value) ? value.toString() : value.toFixed(1);
-}
-
 export function ImpactPanel({
   policies,
-  assumptions,
   dataSource,
+  activePolicyId = 'sentinel_no_trust',
   title = copy.title,
   currencyUnit = copy.units.solari,
-  shortageUnit = copy.units.hours,
   className = '',
 }: ImpactPanelProps) {
   const isMeasured = dataSource === 'measured';
-  const sourceBadge = (
-    <Badge
-      tone={isMeasured ? 'trust' : 'warn'}
-      icon={isMeasured ? 'shield-check' : 'alert-triangle'}
-    >
-      {isMeasured ? badgeCopy.measured : badgeCopy.mock}
-    </Badge>
+  const activePolicy = policies.find((p) => p.policy === activePolicyId) ?? policies[1];
+  const basePolicy = policies[0];
+
+  const deltaVsBase =
+    activePolicy.deltaVsBase !== undefined
+      ? activePolicy.deltaVsBase
+      : activePolicy.netProfit - basePolicy.netProfit;
+
+  const baseLabel = basePolicy.label ?? copy.policies[basePolicy.policy];
+
+  const headerAction = (
+    <div className="flex items-center gap-1.5">
+      <Badge tone={isMeasured ? 'trust' : 'warn'} icon={isMeasured ? 'shield-check' : 'alert-triangle'}>
+        {isMeasured ? badgeCopy.measured : badgeCopy.mock}
+      </Badge>
+      <Badge tone="trust" icon="shield-check">{badgeCopy.activePolicy}</Badge>
+    </div>
   );
 
   return (
-    <Panel
-      title={title}
-      action={sourceBadge}
-      data-testid="panel-impact-content"
-      className={className}
-    >
+    <Panel title={title} action={headerAction} data-testid="panel-impact-content" className={className}>
       <div className="flex flex-col gap-4">
-        <div
-          className="grid grid-cols-1 gap-3 md:grid-cols-3"
-          data-testid="impact-policy-columns"
-        >
-          {policies.map((entry) => {
-            const heading = entry.label ?? copy.policies[entry.policy];
-            const isFull = entry.policy === 'sentinel_full';
-            const isBaseline = entry.policy === 'baseline';
-            const ciText = entry.lossAvoidedCi95
-              ? `[${formatSigned(entry.lossAvoidedCi95.low)}, ${formatSigned(entry.lossAvoidedCi95.high)}] ${currencyUnit}`
-              : isBaseline
-                ? copy.baselineRef
-                : undefined;
-
-            return (
-              <div
-                key={entry.policy}
-                data-testid={`impact-col-${entry.policy}`}
-                className={`flex flex-col gap-3 rounded-lg border p-3 ${
-                  isFull
-                    ? 'border-trust/50 bg-surface-2/80'
-                    : 'border-line bg-surface-2/40'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-panel-border pb-2">
-                  <span className="font-mono text-xs font-medium uppercase tracking-wider text-text">
-                    {heading}
-                  </span>
-                  {isFull && (
-                    <RegistryIcon
-                      name="shield-check"
-                      aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-trust"
-                    />
-                  )}
-                </div>
-
-                <Stat
-                  label={copy.metrics.netProfit}
-                  value={formatSigned(entry.netProfit)}
-                  unit={currencyUnit}
-                  tone={policyToneMap[entry.policy]}
-                  size="lg"
-                />
-
-                <Stat
-                  label={copy.metrics.lossAvoided}
-                  value={isBaseline ? '0' : formatSigned(entry.lossAvoided)}
-                  unit={currencyUnit}
-                  delta={ciText}
-                  tone={entry.lossAvoided > 0 ? 'trust' : entry.lossAvoided < 0 ? 'threat' : 'default'}
-                  size="md"
-                />
-
-                <div className="grid grid-cols-2 gap-2 border-t border-panel-border pt-2">
-                  <Stat
-                    label={copy.metrics.harvestersLost}
-                    value={formatDecimal(entry.harvestersLost)}
-                    tone={entry.harvestersLost > 0 ? 'threat' : 'trust'}
-                    size="sm"
-                  />
-                  <Stat
-                    label={copy.metrics.harvestersSaved}
-                    value={formatDecimal(entry.harvestersSaved)}
-                    tone={entry.harvestersSaved > 0 ? 'trust' : 'default'}
-                    size="sm"
-                  />
-                  <Stat
-                    label={copy.metrics.fraudLoss}
-                    value={formatNumber(entry.fraudLoss)}
-                    unit={currencyUnit}
-                    tone={entry.fraudLoss > 0 ? 'warn' : 'trust'}
-                    size="sm"
-                  />
-                  <Stat
-                    label={copy.metrics.shortageExposure}
-                    value={formatDecimal(entry.shortageExposure)}
-                    unit={shortageUnit}
-                    tone={entry.shortageExposure > 0 ? 'water' : 'trust'}
-                    size="sm"
-                  />
-                </div>
-              </div>
-            );
-          })}
+        {/* Headline */}
+        <div className="flex flex-col gap-1 rounded border border-line bg-surface-2/50 px-3 py-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <Stat
+              label={copy.netRecovery}
+              value={formatLarge(activePolicy.netProfit)}
+              unit={currencyUnit}
+              tone="trust"
+              size="lg"
+            />
+            <Badge tone="trust" icon="shield-check">
+              {activePolicy.label ?? copy.policies[activePolicy.policy]}
+            </Badge>
+          </div>
+          {deltaVsBase !== 0 && (
+            <span className="font-mono text-xs text-trust tabular-nums">
+              {formatSigned(deltaVsBase)} {currencyUnit} vs {baseLabel}
+            </span>
+          )}
         </div>
 
-        <section
-          aria-label={copy.assumptionsHeading}
-          className="rounded-lg border border-panel-border bg-surface-2/30 p-3"
-        >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="font-mono text-xs uppercase tracking-wider text-text-dim">
-              {copy.assumptionsHeading}
-            </h3>
-            <span className="font-sans text-xs text-text-dim">{copy.syntheticNote}</span>
+        {/* Gross yield + projected cost */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded border border-line bg-surface-2/40 px-3 py-2">
+            <Stat label={copy.grossYield} value={formatLarge(activePolicy.grossYield)} unit={currencyUnit} tone="spice" size="md" />
           </div>
-          <ul
-            data-testid="impact-assumptions"
-            className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2"
-          >
-            {assumptions.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-baseline justify-between gap-2 border-b border-panel-border/60 pb-1 text-xs"
-              >
-                <span className="font-sans text-text-dim">{item.label}</span>
-                <span className="font-mono tabular-nums text-text">{item.value}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+          <div className="rounded border border-line bg-surface-2/40 px-3 py-2">
+            <Stat label={copy.projectedCost} value={formatLarge(activePolicy.projectedCost)} unit={currencyUnit} tone="default" size="md" />
+          </div>
+        </div>
+
+        {/* Policy comparison table */}
+        <div className="overflow-x-auto rounded border border-line">
+          <table className="w-full border-collapse text-left font-mono text-xs" data-testid="impact-policy-table">
+            <thead className="bg-surface-2 text-text-dim">
+              <tr>
+                <th className="border-b border-line px-2 py-1.5 font-medium">{copy.policyCol}</th>
+                <th className="border-b border-line px-2 py-1.5 font-medium text-right">{copy.netSolCol}</th>
+                <th className="border-b border-line px-2 py-1.5 font-medium text-right">{copy.deltaVsBase}</th>
+                <th className="border-b border-line px-2 py-1.5 font-medium text-right">{copy.waterCol}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {policies.map((entry) => {
+                const isActive = entry.policy === activePolicyId;
+                const isBase = entry.policy === basePolicy.policy;
+                const delta = isBase ? null : entry.netProfit - basePolicy.netProfit;
+                return (
+                  <tr
+                    key={entry.policy}
+                    data-testid={`impact-row-${entry.policy}`}
+                    className={`border-b border-line/50 last:border-b-0 ${isActive ? 'bg-trust/8' : ''}`}
+                  >
+                    <td className="px-2 py-1.5">
+                      <span className="flex items-center gap-1.5">
+                        {isActive && (
+                          <RegistryIcon name="shield-check" aria-hidden="true" className="h-3 w-3 shrink-0 text-trust" />
+                        )}
+                        <span className={isActive ? 'text-trust' : 'text-text'}>
+                          {entry.label ?? copy.policies[entry.policy]}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="px-2 py-1.5 tabular-nums text-right text-text">
+                      {formatLarge(entry.netProfit)}
+                    </td>
+                    <td className={`px-2 py-1.5 tabular-nums text-right ${delta !== null && delta > 0 ? 'text-trust' : delta !== null && delta < 0 ? 'text-threat' : 'text-text-dim'}`}>
+                      {delta !== null ? formatSigned(delta) : '—'}
+                    </td>
+                    <td className="px-2 py-1.5 tabular-nums text-right text-water">
+                      {entry.waterKl.toFixed(1)} kL
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="px-2 py-1 font-sans text-xs text-text-dim">Net recovery = gross yield − projected cost</p>
+        </div>
       </div>
     </Panel>
   );

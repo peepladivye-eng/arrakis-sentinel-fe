@@ -1,7 +1,8 @@
-import { extraCopy } from '../../../../config/copy/extra.en';
+﻿import { extraCopy } from '../../../../config/copy/extra.en';
 import { RegistryIcon } from '../../../../icons/registry';
 import { Badge, Panel, Stat } from '../../../primitives';
 
+/* ---- Legacy types kept for backward compat ---- */
 export interface RescueAssignment {
   readonly rescuerId: string;
   readonly rescuerLabel?: string;
@@ -27,126 +28,188 @@ export interface RescuePanelProps {
   readonly className?: string;
 }
 
-const copy = extraCopy.extra.rescue;
+/** @deprecated Use RescueDispatchPanel instead */
+export function RescuePanel({ assignments, dataSource, title, className }: RescuePanelProps) {
+  return (
+    <RescueDispatchPanel
+      targetUnit={assignments[0] ? {
+        unitId: assignments[0].harvesterId,
+        unitLabel: assignments[0].harvesterLabel ?? assignments[0].harvesterId,
+        sectorLabel: '',
+        statusNote: '',
+        alertSeverity: 'assist_needed',
+        crewCount: 0,
+        distanceKm: 0,
+        etaMinutes: assignments[0].etaTicks,
+      } : null}
+      dispatchStatus="idle"
+      isMock={dataSource === 'mock'}
+      title={title}
+      className={className}
+    />
+  );
+}
+
+/* ---- New single-target dispatch card ---- */
+export interface RescueTarget {
+  unitId: string;
+  unitLabel: string;
+  sectorLabel: string;
+  statusNote: string;
+  alertSeverity: 'assist_needed' | 'critical';
+  crewCount: number;
+  distanceKm: number;
+  etaMinutes: number;
+}
+
+export interface RescueDispatchProps {
+  targetUnit?: RescueTarget | null;
+  dispatchStatus: 'idle' | 'dispatched' | 'en_route';
+  onDispatch?: () => void;
+  isMock?: boolean;
+  title?: string;
+  className?: string;
+  testId?: string;
+}
+
+const copy = extraCopy.extra.rescueDispatch;
 const badgeCopy = extraCopy.extra.badges;
 
-export function RescuePanel({
-  assignments,
-  unsaved,
-  dataSource,
+const STEPS: Array<{ key: 'idle' | 'dispatched' | 'en_route'; label: string; step: number }> = [
+  { key: 'idle', label: copy.stepIdle, step: 1 },
+  { key: 'dispatched', label: copy.stepDispatched, step: 2 },
+  { key: 'en_route', label: copy.stepEnRoute, step: 3 },
+];
+
+function statusOrder(s: 'idle' | 'dispatched' | 'en_route'): number {
+  if (s === 'idle') return 1;
+  if (s === 'dispatched') return 2;
+  return 3;
+}
+
+function statusFooter(s: 'idle' | 'dispatched' | 'en_route'): string {
+  if (s === 'idle') return copy.idleStatus;
+  if (s === 'dispatched') return copy.dispatchedStatus;
+  return copy.enRouteStatus;
+}
+
+export function RescueDispatchPanel({
+  targetUnit = null,
+  dispatchStatus,
+  onDispatch,
+  isMock = false,
   title = copy.title,
   className = '',
-}: RescuePanelProps) {
-  const action = dataSource ? (
-    <Badge
-      tone={dataSource === 'measured' ? 'trust' : 'warn'}
-      icon={dataSource === 'measured' ? 'shield-check' : 'alert-triangle'}
-    >
-      {dataSource === 'measured' ? badgeCopy.measured : badgeCopy.mock}
-    </Badge>
-  ) : undefined;
+  testId = 'panel-rescue-dispatch',
+}: RescueDispatchProps) {
+  const action = (
+    <div className="flex items-center gap-1.5">
+      {isMock && <Badge tone="neutral">{badgeCopy.mock}</Badge>}
+    </div>
+  );
+  const activeStep = statusOrder(dispatchStatus);
+  const canDispatch = dispatchStatus === 'idle' && targetUnit !== null;
 
   return (
-    <Panel
-      title={title}
-      action={action}
-      data-testid="panel-rescue-content"
-      className={className}
-    >
-      <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 rounded border border-panel-border bg-surface-2/40 p-3">
-          <Stat
-            label={copy.summary.assigned}
-            value={assignments.length}
-            tone={assignments.length > 0 ? 'trust' : 'default'}
-            size="md"
-          />
-          <Stat
-            label={copy.summary.unsaved}
-            value={unsaved.length}
-            tone={unsaved.length > 0 ? 'threat' : 'trust'}
-            size="md"
-          />
+    <Panel title={title} action={action} data-testid={testId} className={className}>
+      <div className="flex flex-col gap-3">
+
+        {/* Target unit card */}
+        {targetUnit ? (
+          <div className="rounded border border-line bg-surface-2/50 px-3 py-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-mono text-xs uppercase tracking-wide text-text-dim">{copy.targetLabel}</div>
+                <div className="mt-0.5 font-mono text-sm font-semibold text-text">{targetUnit.unitLabel}</div>
+                {targetUnit.sectorLabel && (
+                  <div className="font-sans text-xs text-text-dim">{targetUnit.sectorLabel}</div>
+                )}
+                {targetUnit.statusNote && (
+                  <div className="font-sans text-xs text-text-dim">{targetUnit.statusNote}</div>
+                )}
+              </div>
+              <Badge
+                tone={targetUnit.alertSeverity === 'critical' ? 'threat' : 'warn'}
+                icon={targetUnit.alertSeverity === 'critical' ? 'shield-x' : 'alert-triangle'}
+              >
+                {targetUnit.alertSeverity === 'critical' ? copy.criticalAlert : copy.assistNeeded}
+              </Badge>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded border border-line bg-surface-2/40 px-3 py-2 font-sans text-xs text-text-dim">
+            {copy.noTarget}
+          </div>
+        )}
+
+        {/* Stats grid */}
+        {targetUnit && (
+          <div className="grid grid-cols-3 gap-2 rounded border border-line bg-surface-2/40 px-3 py-2">
+            <Stat
+              label={copy.crewLabel}
+              value={targetUnit.crewCount > 0 ? `${targetUnit.crewCount} ${copy.onboardSuffix}` : '—'}
+              size="sm"
+            />
+            <Stat
+              label={copy.distanceLabel}
+              value={targetUnit.distanceKm > 0 ? `${targetUnit.distanceKm.toFixed(1)} ${copy.kmSuffix}` : '—'}
+              size="sm"
+            />
+            <Stat
+              label={copy.etaTravelLabel}
+              value={targetUnit.etaMinutes > 0 ? `${targetUnit.etaMinutes} ${copy.minSuffix}` : '—'}
+              size="sm"
+            />
+          </div>
+        )}
+
+        {/* Status tracker stepper */}
+        <div aria-label={copy.statusTrackerLabel}>
+          <div className="mb-1.5 font-mono text-xs uppercase tracking-wide text-text-dim">{copy.statusTrackerLabel}</div>
+          <div className="relative flex items-center justify-between">
+            {/* Connector line */}
+            <div className="absolute left-0 right-0 top-3 h-px bg-line" aria-hidden="true" />
+            {STEPS.map(({ key, label, step }) => {
+              const isActive = step === activeStep;
+              const isDone = step < activeStep;
+              return (
+                <div key={key} className="relative flex flex-col items-center gap-1" style={{ zIndex: 1 }}>
+                  <div
+                    className={`flex h-6 w-6 items-center justify-center rounded-full border font-mono text-xs font-bold ${
+                      isActive
+                        ? 'border-spice bg-spice text-bg'
+                        : isDone
+                        ? 'border-trust bg-trust/20 text-trust'
+                        : 'border-line bg-surface-2 text-text-dim'
+                    }`}
+                    aria-current={isActive ? 'step' : undefined}
+                  >
+                    {step}
+                  </div>
+                  <span className={`font-sans text-xs ${isActive ? 'text-spice' : isDone ? 'text-trust' : 'text-text-dim'}`}>
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        <section aria-label={copy.assignmentsHeading} className="flex flex-col gap-2">
-          <h3 className="font-mono text-xs uppercase tracking-wider text-text-dim">
-            {copy.assignmentsHeading}
-          </h3>
+        {/* Dispatch button */}
+        <button
+          type="button"
+          disabled={!canDispatch}
+          onClick={canDispatch ? onDispatch : undefined}
+          data-testid="dispatch-rescue-btn"
+          className="flex w-full items-center justify-between rounded border border-spice/60 bg-spice/20 px-4 py-2.5 font-mono text-sm font-semibold text-spice transition-colors duration-fast ease-out hover:bg-spice/30 disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-2 disabled:text-text-dim focus-visible:ring-2 focus-visible:ring-[var(--accent-interactive)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--bg)]"
+          aria-disabled={!canDispatch}
+        >
+          <span>{copy.dispatchButton}</span>
+          <RegistryIcon name="activity" aria-hidden="true" className="h-4 w-4" />
+        </button>
 
-          {assignments.length === 0 ? (
-            <p className="rounded border border-panel-border bg-surface-2/20 px-3 py-2 font-sans text-xs text-text-dim">
-              {copy.noAssignments}
-            </p>
-          ) : (
-            <ul data-testid="rescue-assignments" className="flex flex-col gap-1.5">
-              {assignments.map((item) => (
-                <li
-                  key={`${item.rescuerId}-${item.harvesterId}`}
-                  data-testid={`rescue-assignment-${item.harvesterId}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-trust/40 bg-surface-2/50 px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center gap-2 font-mono text-text">
-                    <RegistryIcon
-                      name="shield-check"
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 shrink-0 text-trust"
-                    />
-                    <span>{item.rescuerLabel ?? item.rescuerId}</span>
-                    <span className="text-text-dim">{copy.arrowLabel}</span>
-                    <span className="text-spice">{item.harvesterLabel ?? item.harvesterId}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Badge tone="trust">
-                      {copy.etaLabel} {item.etaTicks} {copy.tickUnit}
-                    </Badge>
-                    {item.deadlineTicks !== undefined && (
-                      <span className="font-mono tabular-nums text-text-dim">
-                        {copy.deadlineLabel} {item.deadlineTicks}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section aria-label={copy.unsavedHeading} className="flex flex-col gap-2">
-          <h3 className="font-mono text-xs uppercase tracking-wider text-text-dim">
-            {copy.unsavedHeading}
-          </h3>
-
-          {unsaved.length === 0 ? (
-            <p className="rounded border border-trust/30 bg-surface-2/20 px-3 py-2 font-sans text-xs text-trust">
-              {copy.allSaved}
-            </p>
-          ) : (
-            <ul data-testid="rescue-unsaved" className="flex flex-col gap-1.5">
-              {unsaved.map((item) => (
-                <li
-                  key={item.harvesterId}
-                  data-testid={`rescue-unsaved-${item.harvesterId}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-threat/50 bg-threat/10 px-3 py-2 text-xs"
-                >
-                  <div className="flex items-center gap-2 font-mono text-text">
-                    <RegistryIcon
-                      name="shield-x"
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 shrink-0 text-threat"
-                    />
-                    <span>{item.harvesterLabel ?? item.harvesterId}</span>
-                  </div>
-
-                  <Badge tone="threat" icon="alert-triangle">
-                    {copy.shortfallPrefix} +{item.shortfallTicks} {copy.tickUnit}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {/* Status footer */}
+        <p className="font-sans text-xs text-text-dim">{statusFooter(dispatchStatus)}</p>
       </div>
     </Panel>
   );
