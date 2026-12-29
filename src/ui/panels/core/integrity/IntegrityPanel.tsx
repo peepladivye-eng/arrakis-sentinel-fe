@@ -1,4 +1,4 @@
-﻿import { coreCopy } from '../../../../config/copy/core.en';
+import { coreCopy } from '../../../../config/copy/core.en';
 import { Badge, Panel, Stat } from '../../../primitives';
 import {
   reasonLabel,
@@ -260,7 +260,6 @@ export function IntegrityPanel({
               </ul>
               )}
             </section>
-          )}
         </div>
       )}
     </Panel>

@@ -1,4 +1,4 @@
-﻿import fs from 'node:fs';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -263,6 +263,7 @@ describe('design-sync icon importer', () => {
       'brand-recessed',
       'clock-utc',
       'close',
+      'crosshair',
       'entity-carrier',
       'entity-depot',
       'entity-harvester',
