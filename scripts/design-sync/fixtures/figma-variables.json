@@ -87,8 +87,8 @@
       "resolvedType": "STRING",
       "variableCollectionId": "col-sentinel",
       "valuesByMode": {
-        "mode-default": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace",
-        "mode-high-contrast": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, monospace"
+        "mode-default": "\"IBM Plex Mono\", ui-monospace, monospace",
+        "mode-high-contrast": "\"IBM Plex Mono\", ui-monospace, monospace"
       }
     },
     "var-unmapped-glow": {
