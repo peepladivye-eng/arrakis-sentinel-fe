@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+﻿import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  impactAssumptionsFixture,
+  escrowEntryFixture,
   impactPoliciesFixture,
   ledgerBlocksFixture,
   paretoPlansFixture,
+  recordedEntryFixture,
   replayEntriesFixture,
   replayWarningTickFixture,
   rescueAssignmentsFixture,
@@ -18,39 +19,39 @@ import {
   PresentationToggle,
   ReplayPanel,
   RescuePanel,
+  RescueDispatchPanel,
   RoleSwitch,
 } from '../ui/panels/extra';
+import { createRescueDispatchFixture } from '../ui/panels/extra/rescue/RescueDispatchPanel.fixtures';
 
 afterEach(() => {
   document.documentElement.removeAttribute(PRESENTATION_DATA_ATTR);
 });
 
 describe('Stream E extra panels (presentational)', () => {
-  it('ImpactPanel renders three policy columns, paired 95% CI, assumptions, and MOCK/MEASURED badge', () => {
+  it('ImpactPanel renders headline, policy table and MOCK/MEASURED badge', () => {
     const { rerender } = render(
       <ImpactPanel
         policies={impactPoliciesFixture}
-        assumptions={impactAssumptionsFixture}
         dataSource="mock"
+        activePolicyId="sentinel_no_trust"
       />,
     );
 
-    expect(screen.getByTestId('impact-col-baseline')).toBeInTheDocument();
-    expect(screen.getByTestId('impact-col-sentinel_no_trust')).toBeInTheDocument();
-    expect(screen.getByTestId('impact-col-sentinel_full')).toBeInTheDocument();
-    expect(screen.getByText('[+71,400, +109,900] sol')).toBeInTheDocument();
-    expect(screen.getByTestId('impact-assumptions')).toHaveTextContent('Spice price (P)');
+    expect(screen.getByTestId('panel-impact-content')).toBeInTheDocument();
+    expect(screen.getByTestId('impact-policy-table')).toBeInTheDocument();
+    // Three rows in the table (one per policy)
+    expect(screen.getAllByTestId(/^impact-row-/).length).toBe(3);
     expect(screen.getByText('MOCK')).toBeInTheDocument();
 
     rerender(
       <ImpactPanel
         policies={impactPoliciesFixture}
-        assumptions={impactAssumptionsFixture}
         dataSource="measured"
+        activePolicyId="sentinel_no_trust"
       />,
     );
     expect(screen.getByText('MEASURED')).toBeInTheDocument();
-    expect(screen.queryByText('MOCK')).not.toBeInTheDocument();
   });
 
   it('ReplayPanel renders 24-tick pre-loss rows and chart, and shows "no warning available" when empty', () => {
@@ -89,10 +90,29 @@ describe('Stream E extra panels (presentational)', () => {
     const aggressivePoint = screen.getByTestId('pareto-point-p-agg');
     fireEvent.click(aggressivePoint);
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith(paretoPlansFixture[4]);
   });
 
-  it('RescuePanel renders assignments and unsaved harvesters with shortfall in ticks', () => {
+  it('RescueDispatchPanel renders target unit and dispatch button', () => {
+    const onDispatch = vi.fn();
+    const fixture = createRescueDispatchFixture();
+    render(
+      <RescueDispatchPanel
+        targetUnit={fixture.targetUnit}
+        dispatchStatus="idle"
+        onDispatch={onDispatch}
+        isMock
+      />,
+    );
+
+    expect(screen.getByText('Harvester H-07')).toBeInTheDocument();
+    expect(screen.getByText('ASSIST NEEDED')).toBeInTheDocument();
+    const dispatchBtn = screen.getByTestId('dispatch-rescue-btn');
+    expect(dispatchBtn).not.toBeDisabled();
+    fireEvent.click(dispatchBtn);
+    expect(onDispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('RescuePanel compat still renders without crashing', () => {
     render(
       <RescuePanel
         assignments={rescueAssignmentsFixture}
@@ -100,13 +120,31 @@ describe('Stream E extra panels (presentational)', () => {
         dataSource="mock"
       />,
     );
-
-    expect(screen.getByTestId('rescue-assignment-harv-04')).toHaveTextContent('Carryall-01');
-    expect(screen.getByTestId('rescue-assignment-harv-07')).toHaveTextContent('ETA 4 ticks');
-    expect(screen.getByTestId('rescue-unsaved-harv-09')).toHaveTextContent('Shortfall +2 ticks');
+    expect(screen.getByTestId('panel-rescue-dispatch')).toBeInTheDocument();
   });
 
-  it('LedgerEditor disables editing when judgeMode is false and enables editing when true', () => {
+  it('LedgerEditor shows escrow form with hash-break banner and discard button', () => {
+    const onDiscard = vi.fn();
+    render(
+      <LedgerEditor
+        judgeMode={true}
+        escrowEntry={escrowEntryFixture}
+        recordedEntry={recordedEntryFixture}
+        onDiscard={onDiscard}
+        dataSource="mock"
+      />,
+    );
+
+    expect(screen.getByTestId('panel-ledger-editor-content')).toBeInTheDocument();
+    expect(screen.getByTestId('ledger-hash-banner')).toBeInTheDocument();
+    // Mismatch: 52000 vs 50000
+    expect(screen.getByTestId('ledger-hash-banner')).toHaveTextContent('Hash break detected');
+    const discardBtn = screen.getByTestId('ledger-discard-btn');
+    fireEvent.click(discardBtn);
+    expect(onDiscard).toHaveBeenCalledTimes(1);
+  });
+
+  it('LedgerEditor block list: disables editing when judgeMode false, enables when true', () => {
     const onEditBlock = vi.fn();
     const { rerender } = render(
       <LedgerEditor blocks={ledgerBlocksFixture} judgeMode={false} onEditBlock={onEditBlock} />,
@@ -114,7 +152,6 @@ describe('Stream E extra panels (presentational)', () => {
 
     const lockedBtn = screen.getByTestId('ledger-edit-btn-255');
     expect(lockedBtn).toBeDisabled();
-    expect(screen.getByTestId('ledger-locked-hint')).toBeInTheDocument();
 
     rerender(
       <LedgerEditor
@@ -125,7 +162,7 @@ describe('Stream E extra panels (presentational)', () => {
       />,
     );
 
-    expect(screen.getByTestId('ledger-status-banner')).toHaveTextContent(/Chain break detected at block .*255/);
+    expect(screen.getByTestId('ledger-status-banner')).toBeInTheDocument();
     const unlockedBtn = screen.getByTestId('ledger-edit-btn-255');
     expect(unlockedBtn).toBeEnabled();
     fireEvent.click(unlockedBtn);

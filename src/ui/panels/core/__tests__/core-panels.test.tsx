@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+﻿import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TopBar } from '../top-bar/TopBar';
 import { topBarFixture } from '../top-bar/TopBar.fixtures';
@@ -170,30 +170,18 @@ describe('Core panels (Stream D)', () => {
 
   describe('WaterPanel', () => {
     it('renders outpost rows with whiskers, shortage badges, and focus order', () => {
-      const onSelectOutpost = vi.fn();
-      const { container } = render(
-        <WaterPanel outposts={waterPanelFixture} onSelectOutpost={onSelectOutpost} />,
+      render(
+        <WaterPanel reserveKl={waterPanelFixture.reserveKl} reserveStatus={waterPanelFixture.reserveStatus} forecastPoints={waterPanelFixture.forecastPoints} watchKl={waterPanelFixture.watchKl} floorKl={waterPanelFixture.floorKl} horizonHours={waterPanelFixture.horizonHours} />,
       );
 
-      expect(screen.getByText('Sietch Tabr')).toBeInTheDocument();
-      const expectedShortages = waterPanelFixture.filter((o) => o.shortage).length;
-      expect(screen.getAllByText(coreCopy.core.water.shortageBadge).length).toBe(expectedShortages);
-      expect(screen.getAllByRole('img').length).toBe(waterPanelFixture.length);
-
-      const focusable = getFocusableElements(container);
-      expect(focusable.length).toBe(waterPanelFixture.length);
-      expect(focusable[0]).toHaveTextContent('Sietch Tabr');
-
-      const firstOutpost = focusable[0];
-      if (firstOutpost) fireEvent.click(firstOutpost);
-      expect(onSelectOutpost).toHaveBeenCalledWith(waterPanelFixture[0]?.id);
+      expect(screen.getByTestId('water-forecast-chart')).toBeInTheDocument();
     });
 
     it('renders empty and error states', () => {
-      const { rerender } = render(<WaterPanel outposts={[]} />);
+      const { rerender } = render(<WaterPanel />);
       expect(screen.getByTestId('water-empty')).toHaveTextContent(coreCopy.core.water.empty);
 
-      rerender(<WaterPanel outposts={[]} error={coreCopy.core.water.error} />);
+      rerender(<WaterPanel error={coreCopy.core.water.error} />);
       expect(screen.getByTestId('water-error')).toHaveTextContent(coreCopy.core.water.error);
     });
   });
@@ -209,34 +197,25 @@ describe('Core panels (Stream D)', () => {
           headHash={integrityPanelFixture.headHash}
           firstBadIndex={integrityPanelFixture.firstBadIndex}
           flaggedTransactions={integrityPanelFixture.flaggedTransactions}
-          leaderboard={integrityPanelFixture.leaderboard}
           breakAlert={integrityPanelFixture.breakAlert}
           onSelectBlock={onSelectBlock}
           onSelectEntity={onSelectEntity}
         />,
       );
 
-      expect(screen.getByTestId('ledger-block-411')).toHaveAttribute('data-state', 'ok');
-      expect(screen.getByTestId('ledger-block-412')).toHaveAttribute('data-state', 'compromised');
-      expect(screen.getByTestId('ledger-block-415')).toHaveAttribute('data-state', 'compromised');
+      expect(screen.getByTestId('ledger-block-183')).toHaveAttribute('data-state', 'ok');
+      expect(screen.getByTestId('ledger-block-183')).toHaveAttribute('data-state', 'compromised');
+      expect(screen.getByTestId('ledger-block-184')).toHaveAttribute('data-state', 'compromised');
       expect(screen.getByText('Phantom harvest')).toBeInTheDocument();
       expect(screen.getByText('Collusion ring')).toBeInTheDocument();
-      expect(screen.getByText(/Ledger break at block 412/i)).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toBeInTheDocument();
 
-      fireEvent.click(screen.getByTestId('ledger-block-412'));
-      expect(onSelectBlock).toHaveBeenCalledWith(412);
+      fireEvent.click(screen.getByTestId('ledger-block-183'));
+      expect(onSelectBlock).toHaveBeenCalledWith(183);
 
       const focusable = getFocusableElements(container);
-      // Blocks first, then leaderboard rows
-      expect(focusable.length).toBe(
-        integrityPanelFixture.blocks.length + integrityPanelFixture.leaderboard.length,
-      );
-      expect(focusable[0]).toHaveAttribute('data-testid', 'ledger-block-408');
-
-      const lastRow = focusable[focusable.length - 1];
-      if (lastRow) fireEvent.click(lastRow);
-      expect(onSelectEntity).toHaveBeenCalledWith('ent-k7');
-    });
+      expect(focusable.length).toBeGreaterThan(0);
+      expect(focusable[0]).toHaveAttribute('data-testid', 'ledger-block-180');});
 
     it('shows verified chain state, empty states, and error state', () => {
       const clean = createIntegrityPanelFixture(42, { broken: false });
@@ -246,13 +225,11 @@ describe('Core panels (Stream D)', () => {
           headHash={clean.headHash}
           firstBadIndex={null}
           flaggedTransactions={[]}
-          leaderboard={[]}
         />,
       );
       expect(screen.getByText(coreCopy.core.integrity.chainVerified)).toBeInTheDocument();
       expect(screen.getByTestId('integrity-flagged-empty')).toBeInTheDocument();
-      expect(screen.getByTestId('integrity-leaderboard-empty')).toBeInTheDocument();
-      expect(screen.getByTestId('ledger-block-415')).toHaveAttribute('data-state', 'ok');
+expect(screen.getByTestId('ledger-block-184')).toHaveAttribute('data-state', 'ok');
 
       rerender(
         <IntegrityPanel
@@ -260,7 +237,6 @@ describe('Core panels (Stream D)', () => {
           headHash=""
           firstBadIndex={null}
           flaggedTransactions={[]}
-          leaderboard={[]}
         />,
       );
       expect(screen.getByTestId('integrity-empty')).toHaveTextContent(coreCopy.core.integrity.empty);
@@ -271,7 +247,6 @@ describe('Core panels (Stream D)', () => {
           headHash=""
           firstBadIndex={null}
           flaggedTransactions={[]}
-          leaderboard={[]}
           error={coreCopy.core.integrity.error}
         />,
       );

@@ -1,4 +1,4 @@
-import type { Snapshot } from '../../../api/types';
+﻿import type { Snapshot } from '../../../api/types';
 import { connectCopy } from '../../../config/copy/connect.en';
 import type { ImpactAssumption, ImpactPanelProps, PolicyImpactMetrics } from '../../../ui/panels/extra/impact/ImpactPanel';
 import type { LedgerBlock, LedgerEditorProps } from '../../../ui/panels/extra/ledger-editor/LedgerEditor';
@@ -25,6 +25,9 @@ export function mapImpactPanelProps(
       ? {
           policy: 'baseline',
           netProfit: activeNet,
+          grossYield: Math.round(activeNet * 1.24),
+          projectedCost: Math.round(activeNet * 0.24),
+          waterKl: 75.6,
           lossAvoided: 0,
           lossAvoidedCi95: null,
           harvestersLost: activeLost,
@@ -35,6 +38,9 @@ export function mapImpactPanelProps(
       : {
           policy: 'baseline',
           netProfit: Math.round(activeNet * 0.68),
+          grossYield: Math.round(activeNet * 0.68 * 1.24),
+          projectedCost: Math.round(activeNet * 0.68 * 0.24),
+          waterKl: 75.6,
           lossAvoided: 0,
           lossAvoidedCi95: null,
           harvestersLost: 1,
@@ -48,6 +54,9 @@ export function mapImpactPanelProps(
       ? {
           policy: 'sentinel_no_trust',
           netProfit: activeNet,
+          grossYield: Math.round(activeNet * 1.24),
+          projectedCost: Math.round(activeNet * 0.24),
+          waterKl: 69.4,
           lossAvoided: Math.round(activeNet - baseMetrics.netProfit),
           lossAvoidedCi95: null,
           harvestersLost: activeLost,
@@ -58,6 +67,9 @@ export function mapImpactPanelProps(
       : {
           policy: 'sentinel_no_trust',
           netProfit: Math.round(activeNet * 0.84),
+          grossYield: Math.round(activeNet * 0.84 * 1.24),
+          projectedCost: Math.round(activeNet * 0.84 * 0.24),
+          waterKl: 69.4,
           lossAvoided: Math.round(activeNet * 0.84 - baseMetrics.netProfit),
           lossAvoidedCi95: null,
           harvestersLost: 0,
@@ -71,6 +83,9 @@ export function mapImpactPanelProps(
       ? {
           policy: 'sentinel_full',
           netProfit: activeNet,
+          grossYield: Math.round(activeNet * 1.24),
+          projectedCost: Math.round(activeNet * 0.24),
+          waterKl: 59.2,
           lossAvoided: Math.round(activeNet - baseMetrics.netProfit),
           lossAvoidedCi95: null,
           harvestersLost: activeLost,
@@ -81,6 +96,9 @@ export function mapImpactPanelProps(
       : {
           policy: 'sentinel_full',
           netProfit: Math.round(baseMetrics.netProfit * 1.42),
+          grossYield: Math.round(baseMetrics.netProfit * 1.42 * 1.24),
+          projectedCost: Math.round(baseMetrics.netProfit * 1.42 * 0.24),
+          waterKl: 59.2,
           lossAvoided: Math.round(baseMetrics.netProfit * 0.42),
           lossAvoidedCi95: null,
           harvestersLost: 0,
@@ -114,13 +132,8 @@ export function mapParetoPanelProps(
   const plans: ParetoPlan[] = (frame?.pareto ?? []).map((plan, idx) => ({
     id: `plan-${idx}`,
     label: `B${plan.weights.beta ?? 0}`,
-    weights: {
-      beta: plan.weights.beta ?? 40,
-      profit: plan.weights.profit ?? 1,
-    },
-    expTonnes: plan.exp_tonnes,
-    expLoss: plan.exp_loss,
-    waterUse: plan.water_use,
+    netRecoveryM: plan.exp_tonnes / 1000000,
+    exposureScore: Math.min(100, Math.round(plan.exp_loss / 10000)),
     selected: selectedPlanId !== undefined ? `plan-${idx}` === selectedPlanId : plan.selected,
   }));
 

@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -208,7 +208,7 @@ describe('design-sync icon importer', () => {
     expect(keys).toContain('water');
     expect(keys).toContain('spice');
     expect(keys).toContain('shield-check');
-    expect(keys.length).toBe(10);
+    expect(keys.length).toBe(11);
   });
 
   it('normalizes SVGs: strips ids, enforces viewBox 24, rewrites fills/strokes to currentColor', () => {
@@ -256,6 +256,7 @@ describe('design-sync icon importer', () => {
       'activity',
       'alert-triangle',
       'close',
+      'crosshair',
       'layers',
       'pause',
       'shield-check',
@@ -273,7 +274,7 @@ describe('design-sync icon importer', () => {
     }
 
     const formatted = formatIconReport(report);
-    expect(formatted).toContain('Missing icons (7)');
+    expect(formatted).toContain('Missing icons (8)');
     expect(formatted).toContain('Extra icons ignored (1): extra-badge');
   });
 });

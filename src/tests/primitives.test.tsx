@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+﻿import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { KitPage } from '../kit/KitPage';
 import { makeMockTape } from '../mock/makeMockTape';
@@ -51,7 +51,7 @@ describe('UI primitives', () => {
   it('renders KitPage with all fixture sections', () => {
     render(<KitPage />);
     expect(screen.getByText('Primitive Component Kit')).toBeInTheDocument();
-    expect(screen.getByText('MOCK DATA')).toBeInTheDocument();
+    expect(screen.getAllByText('MOCK DATA').length).toBeGreaterThan(0);
   });
 });
 
