@@ -1,21 +1,29 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
   BufferAttribute,
   BufferGeometry,
   Color,
   DoubleSide,
   ShaderMaterial,
+  Vector3,
 } from 'three';
-import { getRouteColorToken, routeConfig } from '../../config/entities.config';
+import {
+  entityMaterialConfig,
+  getRouteColorToken,
+  routeConfig,
+} from '../../config/entities.config';
 import { getSceneColor } from '../scene.config';
 import { cellToWorld, DEFAULT_GRID_SIZE } from './coords';
+import { computeGroundedY, computeMarkerDistanceFade } from './grounding';
+import { subdivideRoutePoints } from './terrainDrape';
 import type { HeightSampler, RouteView } from './types';
 
 export interface RoutesProps {
   routes: readonly RouteView[];
   gridSize?: number;
   sampleHeight?: HeightSampler;
+  detailAmp?: number;
   visible?: boolean;
   width?: number;
   reducedMotion?: boolean;
@@ -41,6 +49,7 @@ const ROUTE_FRAGMENT = /* glsl */ `
   uniform float uGapLength;
   uniform float uSpeed;
   uniform float uOpacity;
+  uniform float uFade;
   uniform float uReducedMotion;
 
   varying float vDist;
@@ -50,16 +59,16 @@ const ROUTE_FRAGMENT = /* glsl */ `
     float period = max(0.01, uDashLength + uGapLength);
     float anim = mix(uTime * uSpeed, 0.0, uReducedMotion);
     float phase = mod(vDist - anim, period);
-    float dash = 1.0 - smoothstep(uDashLength - 0.14, uDashLength, phase);
-    float leadEdge = smoothstep(uDashLength - 0.35, uDashLength - 0.05, phase) * dash;
+    float dash = 1.0 - smoothstep(uDashLength - 0.12, uDashLength, phase);
+    float leadEdge = smoothstep(uDashLength - 0.32, uDashLength - 0.04, phase) * dash;
 
-    // Soft feathered edges perpendicular to route centerline.
-    float edgeFade = 1.0 - smoothstep(0.62, 1.0, abs(vSide));
-    float baseTrack = 0.18 * edgeFade;
-    float alpha = max(baseTrack, dash * edgeFade) * uOpacity;
+    // Thin crisp core with soft feathered edges perpendicular to route centerline.
+    float edgeFade = 1.0 - smoothstep(0.45, 1.0, abs(vSide));
+    float baseTrack = 0.14 * edgeFade;
+    float alpha = max(baseTrack, dash * edgeFade) * uOpacity * uFade;
     if (alpha < 0.02) discard;
 
-    vec3 finalColor = mix(uColor, uColor * 1.45, leadEdge * 0.65);
+    vec3 finalColor = mix(uColor, uColor * 1.32, leadEdge * 0.55);
     gl_FragColor = vec4(finalColor, alpha);
   }
 `;
@@ -69,12 +78,17 @@ function buildRouteRibbonGeometry(
   width: number,
   gridSize: number,
   sampleHeight?: HeightSampler,
+  detailAmp: number = entityMaterialConfig.grounding.detailAmp,
 ): BufferGeometry | null {
   if (points.length < 2) return null;
 
-  const worldPts: Array<[number, number, number]> = points.map((pt) =>
-    cellToWorld(pt[0], pt[1], gridSize, routeConfig.yOffset, sampleHeight),
-  );
+  const drapedPts = subdivideRoutePoints(points, routeConfig.maxSegmentStepCells);
+  const worldPts: Array<[number, number, number]> = drapedPts.map((pt) => {
+    const baseHeight = sampleHeight ? sampleHeight(pt[0], pt[1]) : 0;
+    const [wx, , wz] = cellToWorld(pt[0], pt[1], gridSize, 0);
+    const wy = computeGroundedY(baseHeight, routeConfig.yOffset, detailAmp, 0);
+    return [wx, wy, wz];
+  });
 
   const halfW = width * 0.5;
   const vertexCount = worldPts.length * 2;
@@ -91,9 +105,7 @@ function buildRouteRibbonGeometry(
     const next = worldPts[Math.min(worldPts.length - 1, i + 1)] ?? curr;
 
     if (i > 0) {
-      const dx = curr[0] - prev[0];
-      const dz = curr[2] - prev[2];
-      accumDist += Math.hypot(dx, dz);
+      accumDist += Math.hypot(curr[0] - prev[0], curr[2] - prev[2]);
     }
 
     let tx = next[0] - prev[0];
@@ -102,20 +114,42 @@ function buildRouteRibbonGeometry(
     tx /= len;
     tz /= len;
 
-    // Perpendicular in XZ plane.
+    // Perpendicular in XZ plane, sampling terrain height at both edges to eliminate dune clipping.
     const nx = -tz;
     const nz = tx;
+    const leftX = curr[0] + nx * halfW;
+    const leftZ = curr[2] + nz * halfW;
+    const rightX = curr[0] - nx * halfW;
+    const rightZ = curr[2] - nz * halfW;
+    const halfGrid = gridSize * 0.5;
+
+    const leftY = sampleHeight
+      ? computeGroundedY(
+          sampleHeight(leftX + halfGrid, leftZ + halfGrid),
+          routeConfig.yOffset,
+          detailAmp,
+          0,
+        )
+      : curr[1];
+    const rightY = sampleHeight
+      ? computeGroundedY(
+          sampleHeight(rightX + halfGrid, rightZ + halfGrid),
+          routeConfig.yOffset,
+          detailAmp,
+          0,
+        )
+      : curr[1];
 
     const leftIdx = i * 2;
     const rightIdx = i * 2 + 1;
 
-    positions[leftIdx * 3] = curr[0] + nx * halfW;
-    positions[leftIdx * 3 + 1] = curr[1];
-    positions[leftIdx * 3 + 2] = curr[2] + nz * halfW;
+    positions[leftIdx * 3] = leftX;
+    positions[leftIdx * 3 + 1] = leftY;
+    positions[leftIdx * 3 + 2] = leftZ;
 
-    positions[rightIdx * 3] = curr[0] - nx * halfW;
-    positions[rightIdx * 3 + 1] = curr[1];
-    positions[rightIdx * 3 + 2] = curr[2] - nz * halfW;
+    positions[rightIdx * 3] = rightX;
+    positions[rightIdx * 3 + 1] = rightY;
+    positions[rightIdx * 3 + 2] = rightZ;
 
     dists[leftIdx] = accumDist;
     dists[rightIdx] = accumDist;
@@ -145,15 +179,25 @@ interface RouteRibbonProps {
   gridSize: number;
   width: number;
   sampleHeight?: HeightSampler;
+  detailAmp: number;
   reducedMotion: boolean;
 }
 
-function RouteRibbon({ route, gridSize, width, sampleHeight, reducedMotion }: RouteRibbonProps) {
+function RouteRibbon({
+  route,
+  gridSize,
+  width,
+  sampleHeight,
+  detailAmp,
+  reducedMotion,
+}: RouteRibbonProps) {
+  const { camera } = useThree();
   const matRef = useRef<ShaderMaterial | null>(null);
+  const centerVec = useMemo(() => new Vector3(0, 0, 0), []);
 
   const geometry = useMemo(
-    () => buildRouteRibbonGeometry(route.points, width, gridSize, sampleHeight),
-    [gridSize, route.points, sampleHeight, width],
+    () => buildRouteRibbonGeometry(route.points, width, gridSize, sampleHeight, detailAmp),
+    [detailAmp, gridSize, route.points, sampleHeight, width],
   );
 
   const colorHex = getSceneColor(getRouteColorToken(route.owner));
@@ -169,11 +213,15 @@ function RouteRibbon({ route, gridSize, width, sampleHeight, reducedMotion }: Ro
         uGapLength: { value: routeConfig.gapLength },
         uSpeed: { value: route.dimmed ? routeConfig.dimmedSpeed : routeConfig.speed },
         uOpacity: { value: route.dimmed ? routeConfig.dimmedOpacity : routeConfig.opacity },
+        uFade: { value: 1 },
         uReducedMotion: { value: reducedMotion ? 1 : 0 },
       },
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -205,23 +253,39 @@ function RouteRibbon({ route, gridSize, width, sampleHeight, reducedMotion }: Ro
 
   useFrame((state) => {
     const mat = matRef.current;
-    if (!mat || !mat.uniforms.uTime) return;
-    mat.uniforms.uTime.value = state.clock.elapsedTime;
+    if (!mat) return;
+    if (mat.uniforms.uTime) {
+      mat.uniforms.uTime.value = state.clock.elapsedTime;
+    }
+    if (mat.uniforms.uFade) {
+      const dist = camera.position.distanceTo(centerVec);
+      mat.uniforms.uFade.value = Math.max(0.18, computeMarkerDistanceFade(dist));
+    }
   });
 
   if (!geometry) return null;
 
-  return <mesh geometry={geometry} material={material} name={`route-${route.id}`} ref={(m) => { matRef.current = m ? material : null; }} />;
+  return (
+    <mesh
+      geometry={geometry}
+      material={material}
+      renderOrder={2}
+      name={`route-${route.id}`}
+      ref={(m) => {
+        matRef.current = m ? material : null;
+      }}
+    />
+  );
 }
 
 /**
- * Thick ribbon routes with animated dash flow colored by owner
- * (spice for harvesters, water for carriers).
+ * Thin, terrain-draped ribbon routes with animated dash flow colored by owner.
  */
 export function Routes({
   routes,
   gridSize = DEFAULT_GRID_SIZE,
   sampleHeight,
+  detailAmp = entityMaterialConfig.grounding.detailAmp,
   visible = true,
   width = routeConfig.width,
   reducedMotion = false,
@@ -237,6 +301,7 @@ export function Routes({
           gridSize={gridSize}
           width={width}
           sampleHeight={sampleHeight}
+          detailAmp={detailAmp}
           reducedMotion={reducedMotion}
         />
       ))}

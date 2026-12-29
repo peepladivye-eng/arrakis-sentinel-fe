@@ -1,4 +1,4 @@
-﻿import { qualityConfig, type QualityTierName } from './quality.config';
+import { qualityConfig, type QualityTierName } from './quality.config';
 import { theme } from '../theme/theme';
 
 export type FogQualityLevel = 'high' | 'medium' | 'low';
@@ -42,6 +42,14 @@ export interface WorldCameraPreset {
   readonly defaultTick: number;
 }
 
+export interface SandTierConfig {
+  readonly maxDisturbances: number;
+  readonly grainCount: number;
+  readonly plumeCount: number;
+  readonly ridgeSegmentsX: number;
+  readonly ridgeSegmentsZ: number;
+}
+
 // W2 atmosphere lane types
 export type WorldPostEffectId =
   | 'ssao'
@@ -66,71 +74,53 @@ export interface WorldFogQualityFlags {
 
 // W1 terrain lane types
 export interface WorldTerrainConfig {
-  /** Smoothstep blend band width inside the play-region edge (world units). */
   readonly blendWidth: number;
-  /** Default deterministic seed for procedural dune extension and baked sand maps. */
   readonly defaultSeed: number;
-  /** Number of domain-warped ridged fBM octaves. */
   readonly ridgeOctaves: number;
   readonly ridgeLacunarity: number;
   readonly ridgeGain: number;
   readonly ridgeWarpFreq: number;
-  /** Asymmetric wind-aligned dune profile shaping: gentle windward, steep slip face. */
   readonly asymWindwardPower: number;
   readonly asymSlipFacePower: number;
   readonly asymCrestBias: number;
-  /** Subtle crest ripple term (amplitude strictly bounded <= detailAmp). */
   readonly crestRippleFreq: number;
   readonly crestRippleAmp: number;
-  /** Cellular-noise (Worley) mask for sparse low rock outcrops. */
   readonly rockOutcropScale: number;
   readonly rockOutcropThreshold: number;
   readonly rockOutcropSoftness: number;
   readonly rockOutcropHeight: number;
-  /** Play-region interior spice tint strength on sand albedo. */
   readonly spiceTintStrength: number;
-  /** Clipmap skirt depth relative to ring spacing. */
   readonly skirtDepthFactor: number;
-  /** Normalized radial band [0..1] within each ring where geomorphing blends to parent. */
   readonly geomorphStart: number;
   readonly geomorphEnd: number;
-  /** Startup tileable render-target bake settings. */
   readonly bakeResolution: number;
   readonly maxAnisotropy: number;
   readonly rippleTileMeters: number;
   readonly normalStrength: number;
   readonly rippleFadeStart: number;
   readonly rippleFadeEnd: number;
-  /** Base finite-difference step for analytic macro normals & curvature. */
   readonly macroNormalEps: number;
-  /** Heightfield soft self-shadow raymarch settings (disabled on low tier). */
   readonly softShadowEnabled: Readonly<Record<QualityTierName, boolean>>;
   readonly shadowRayMaxDist: number;
   readonly shadowSoftness: number;
   readonly shadowBias: number;
   readonly shadowTintStrength: number;
-  /** Sand & rock PBR roughness tuning (wind-packed vs loose sand). */
   readonly sandRoughnessPacked: number;
   readonly sandRoughnessLoose: number;
   readonly rockRoughness: number;
   readonly cavityAoStrength: number;
-  /** Sun glitter sparkle tuning at grazing angles. */
   readonly glitterStrength: number;
   readonly glitterPower: number;
   readonly glitterTileScale: number;
-  /** Animated wind-blown crest streaking along wind.dir. */
   readonly streakScale: number;
   readonly streakSpeed: number;
   readonly streakStrength: number;
-  /** Approximate subsurface scatter & sheen tuning. */
   readonly sssWrap: number;
   readonly sssStrength: number;
   readonly sheenStrength: number;
   readonly sheenRoughness: number;
-  /** Shared Fresnel rim parameters forwarded to applyRimFresnel. */
   readonly rimIntensity: number;
   readonly rimPower: number;
-  /** Scene lighting settings used when WorldTerrain replaces legacy TerrainLighting. */
   readonly hemiIntensity: number;
   readonly ambientIntensity: number;
   readonly shadowMapSize: Readonly<Record<QualityTierName, number>>;
@@ -139,7 +129,6 @@ export interface WorldTerrainConfig {
   readonly shadowCameraFar: number;
   readonly directionalShadowBias: number;
   readonly directionalShadowNormalBias: number;
-  /** Subtle sand albedo desaturation factor toward luminance for realistic desert tone. */
   readonly sandDesaturation: number;
 }
 
@@ -208,6 +197,16 @@ export interface WorldConfig {
     readonly minPixelSize: number;
     readonly fadeStartDistance: number;
     readonly fadeEndDistance: number;
+  };
+  /** W4 (entities lane): single shadow-map cascade settings over the play region. */
+  readonly shadowCascade: {
+    readonly enabled: boolean;
+    readonly mapSize: number;
+    readonly regionHalfExtent: number;
+    readonly near: number;
+    readonly far: number;
+    readonly bias: number;
+    readonly normalBias: number;
   };
   readonly exposure: number;
   // W1 terrain lane
@@ -297,6 +296,103 @@ export interface WorldConfig {
   };
   readonly tiers: Readonly<Record<QualityTierName, WorldTierConfig>>;
   readonly presets: Readonly<Record<WorldCameraPresetId, WorldCameraPreset>>;
+  /** Lane W3 sand dynamics: disturbance displacement, ballistic grains, dust plumes, tremor ridge. */
+  readonly sand: {
+    readonly maxHeight: number;
+    readonly normalEpsilon: number;
+    readonly maxEmitters: number;
+    readonly maxRidges: number;
+    readonly budgetMaxDrawCalls: number;
+    readonly defaultSeed: number;
+    readonly kinds: {
+      readonly worm: {
+        readonly radiusScale: number;
+        readonly strengthScale: number;
+        readonly heightScale: number;
+        readonly speed: number;
+        readonly moundWeight: number;
+        readonly craterDepth: number;
+        readonly rimHeight: number;
+        readonly cascadeAmp: number;
+      };
+      readonly thumper: {
+        readonly radiusScale: number;
+        readonly strengthScale: number;
+        readonly heightScale: number;
+        readonly speed: number;
+        readonly ringFrequency: number;
+        readonly decay: number;
+      };
+      readonly vehicle: {
+        readonly radiusScale: number;
+        readonly strengthScale: number;
+        readonly heightScale: number;
+        readonly speed: number;
+        readonly grooveDepth: number;
+        readonly bermHeight: number;
+      };
+      readonly storm: {
+        readonly radiusScale: number;
+        readonly strengthScale: number;
+        readonly heightScale: number;
+        readonly speed: number;
+      };
+    };
+    readonly grains: {
+      readonly gravity: number;
+      readonly windDriftFactor: number;
+      readonly size: number;
+      readonly wormLaunchSpeedMin: number;
+      readonly wormLaunchSpeedMax: number;
+      readonly thumperLaunchSpeedMin: number;
+      readonly thumperLaunchSpeedMax: number;
+      readonly cycleSec: number;
+      readonly baseColorToken: SandColorToken;
+      readonly crestColorToken: SandColorToken;
+      readonly dustRimColorToken: RimColorToken;
+    };
+    readonly plume: {
+      readonly riseSpeedMin: number;
+      readonly riseSpeedMax: number;
+      readonly spreadRadius: number;
+      readonly startSize: number;
+      readonly endSize: number;
+      readonly windDriftFactor: number;
+      readonly cycleSec: number;
+      readonly opacity: number;
+      readonly thumperOpacityScale: number;
+      readonly dustColorToken: RimColorToken;
+      readonly sunColorToken: SkyColorToken;
+      readonly ambientColorToken: SkyColorToken;
+      readonly fogClearColorToken: FogColorToken;
+      readonly fogStormColorToken: FogColorToken;
+    };
+    readonly ridge: {
+      readonly yOffset: number;
+      readonly widthFactor: number;
+      readonly lengthFactor: number;
+      readonly heightAmplitude: number;
+      readonly streakFreq: number;
+      readonly streakSpeed: number;
+      readonly crestColorToken: SandColorToken;
+      readonly troughColorToken: SandColorToken;
+      readonly slopeColorToken: SandColorToken;
+      readonly warmRimColorToken: RimColorToken;
+      readonly sunColorToken: SkyColorToken;
+      readonly ambientColorToken: SkyColorToken;
+      readonly fogClearColorToken: FogColorToken;
+      readonly fogStormColorToken: FogColorToken;
+    };
+    readonly lab: {
+      readonly planeSize: number;
+      readonly planeSegments: number;
+      readonly durationSec: number;
+      readonly defaultProgress: number;
+      readonly cameraPosition: readonly [number, number, number];
+      readonly cameraTarget: readonly [number, number, number];
+    };
+    readonly tiers: Readonly<Record<QualityTierName, SandTierConfig>>;
+  };
 }
 
 const REGION_SIZE = 64;
@@ -383,6 +479,15 @@ export const worldConfig: WorldConfig = {
     minPixelSize: 6,
     fadeStartDistance: 120,
     fadeEndDistance: 340,
+  },
+  shadowCascade: {
+    enabled: true,
+    mapSize: 2048,
+    regionHalfExtent: REGION_SIZE * 0.6,
+    near: 10,
+    far: 320,
+    bias: -0.0004,
+    normalBias: 0.04,
   },
   exposure: 1.05,
   // W1 terrain lane
@@ -650,6 +755,124 @@ export const worldConfig: WorldConfig = {
       position: [18, 13, 24],
       target: [4, 2.0, -2],
       defaultTick: 150,
+    },
+  },
+  sand: {
+    maxHeight: 1.65,
+    normalEpsilon: 0.25,
+    maxEmitters: 16,
+    maxRidges: 8,
+    budgetMaxDrawCalls: 3,
+    defaultSeed: 3037,
+    kinds: {
+      worm: {
+        radiusScale: 1.0,
+        strengthScale: 1.0,
+        heightScale: 1.35,
+        speed: 1.45,
+        moundWeight: 0.85,
+        craterDepth: 0.55,
+        rimHeight: 0.65,
+        cascadeAmp: 0.22,
+      },
+      thumper: {
+        radiusScale: 1.0,
+        strengthScale: 1.0,
+        heightScale: 0.52,
+        speed: 1.35,
+        ringFrequency: 24.0,
+        decay: 1.9,
+      },
+      vehicle: {
+        radiusScale: 1.0,
+        strengthScale: 1.0,
+        heightScale: 0.16,
+        speed: 0.4,
+        grooveDepth: 0.65,
+        bermHeight: 0.28,
+      },
+      storm: {
+        radiusScale: 1.0,
+        strengthScale: 0.0,
+        heightScale: 0.0,
+        speed: 0.0,
+      },
+    },
+    grains: {
+      gravity: 9.8,
+      windDriftFactor: 0.55,
+      size: 0.22,
+      wormLaunchSpeedMin: 4.5,
+      wormLaunchSpeedMax: 10.5,
+      thumperLaunchSpeedMin: 2.2,
+      thumperLaunchSpeedMax: 5.8,
+      cycleSec: 2.2,
+      baseColorToken: 'base',
+      crestColorToken: 'crest',
+      dustRimColorToken: 'dust',
+    },
+    plume: {
+      riseSpeedMin: 1.4,
+      riseSpeedMax: 3.4,
+      spreadRadius: 2.8,
+      startSize: 1.6,
+      endSize: 9.2,
+      windDriftFactor: 0.72,
+      cycleSec: 4.2,
+      opacity: 0.42,
+      thumperOpacityScale: 0.45,
+      dustColorToken: 'dust',
+      sunColorToken: 'sun',
+      ambientColorToken: 'ambient',
+      fogClearColorToken: 'clear',
+      fogStormColorToken: 'storm',
+    },
+    ridge: {
+      yOffset: 0.04,
+      widthFactor: 1.15,
+      lengthFactor: 2.35,
+      heightAmplitude: 1.35,
+      streakFreq: 14.0,
+      streakSpeed: 1.8,
+      crestColorToken: 'crest',
+      troughColorToken: 'trough',
+      slopeColorToken: 'slope',
+      warmRimColorToken: 'warm',
+      sunColorToken: 'sun',
+      ambientColorToken: 'ambient',
+      fogClearColorToken: 'clear',
+      fogStormColorToken: 'storm',
+    },
+    lab: {
+      planeSize: 64,
+      planeSegments: 160,
+      durationSec: 12,
+      defaultProgress: 0.42,
+      cameraPosition: [22, 16, 26],
+      cameraTarget: [0, 1.2, 0],
+    },
+    tiers: {
+      high: {
+        maxDisturbances: 32,
+        grainCount: qualityConfig.high.particles,
+        plumeCount: 160,
+        ridgeSegmentsX: 24,
+        ridgeSegmentsZ: 32,
+      },
+      medium: {
+        maxDisturbances: 24,
+        grainCount: qualityConfig.medium.particles,
+        plumeCount: 96,
+        ridgeSegmentsX: 16,
+        ridgeSegmentsZ: 24,
+      },
+      low: {
+        maxDisturbances: 12,
+        grainCount: qualityConfig.low.particles,
+        plumeCount: 48,
+        ridgeSegmentsX: 12,
+        ridgeSegmentsZ: 16,
+      },
     },
   },
 };
