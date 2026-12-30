@@ -10,15 +10,16 @@ import type {
   StatusListener,
   TapeBounds,
 } from './types';
-import {
-  decompressGzip,
-  TapeValidationError,
-  toSourceError,
-  validateTape,
-} from './validateTape';
+import { decompressGzip, TapeValidationError, toSourceError } from './tapeError';
+import { validateTape } from './validateTape';
 
 const MIN_SPEED = 0.25;
 const MAX_SPEED = 16;
+
+export interface TapeSourceResolveContext {
+  fetchImpl: typeof fetch;
+  signal: AbortSignal;
+}
 
 export interface TapeSourceOptions {
   url: string;
@@ -31,6 +32,12 @@ export interface TapeSourceOptions {
   onStatus?: StatusListener;
   setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   clearTimer?: (id: ReturnType<typeof setTimeout>) => void;
+  /**
+   * Optional hook that replaces the default fetch -> decompress -> parse -> validate
+   * acquisition chain (docs/CONTRACT.md section 4). Used by the dual-feed backend
+   * source; all playback logic below is shared with the single-tape path.
+   */
+  resolveTape?: (context: TapeSourceResolveContext) => Promise<Tape>;
 }
 
 /**
@@ -47,6 +54,9 @@ export class TapeSource implements SnapshotSource {
   private readonly autoPlay: boolean;
   private readonly initialTick: number | undefined;
   private readonly loop: boolean;
+  private readonly resolveTape:
+    | ((context: TapeSourceResolveContext) => Promise<Tape>)
+    | undefined;
   private readonly setTimer: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   private readonly clearTimer: (id: ReturnType<typeof setTimeout>) => void;
 
@@ -74,6 +84,7 @@ export class TapeSource implements SnapshotSource {
     this.autoPlay = options.autoPlay ?? false;
     this.initialTick = options.initialTick;
     this.loop = options.loop ?? false;
+    this.resolveTape = options.resolveTape;
     this.setTimer = options.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = options.clearTimer ?? ((id) => clearTimeout(id));
     if (options.onStatus) {
@@ -81,27 +92,27 @@ export class TapeSource implements SnapshotSource {
     }
   }
 
-  async connect(): Promise<void> {
-    if (this.closed) {
-      throw new TapeValidationError('CLOSED', 'TapeSource has already been closed.');
+  private async acquireTape(): Promise<Tape> {
+    if (this.resolveTape) {
+      return this.resolveTape({
+        fetchImpl: this.fetchImpl,
+        signal: this.abortController?.signal ?? new AbortController().signal,
+      });
     }
-
-    this.stopTimer();
-    this.abortController?.abort();
-    this.abortController = new AbortController();
-    this.setStatus('loading', null);
 
     let response: Response;
     try {
-      response = await this.fetchImpl(this.url, { signal: this.abortController.signal });
+      response = await this.fetchImpl(this.url, {
+        signal: this.abortController?.signal,
+      });
     } catch (err) {
-      if (this.closed) return;
       const sourceError = toSourceError(err, 'FETCH_FAILED');
       this.fail(sourceError);
-      throw new TapeValidationError('FETCH_FAILED', `Failed to fetch tape "${this.url}": ${sourceError.message}`);
+      throw new TapeValidationError(
+        'FETCH_FAILED',
+        `Failed to fetch tape "${this.url}": ${sourceError.message}`,
+      );
     }
-
-    if (this.closed) return;
 
     if (!response.ok) {
       const validationError = new TapeValidationError(
@@ -116,7 +127,6 @@ export class TapeSource implements SnapshotSource {
     try {
       rawBytes = await response.arrayBuffer();
     } catch (err) {
-      if (this.closed) return;
       const validationError = new TapeValidationError(
         'FETCH_FAILED',
         `Failed to read tape body: ${err instanceof Error ? err.message : String(err)}`,
@@ -124,8 +134,6 @@ export class TapeSource implements SnapshotSource {
       this.fail(validationError.toSourceError());
       throw validationError;
     }
-
-    if (this.closed) return;
 
     let jsonText: string;
     const contentEncoding = response.headers.get('content-encoding')?.toLowerCase() ?? '';
@@ -139,13 +147,14 @@ export class TapeSource implements SnapshotSource {
         jsonText = await decompressGzip(bytes);
       }
     } catch (err) {
-      if (this.closed) return;
+      if (err instanceof TapeValidationError) {
+        this.fail(err.toSourceError());
+        throw err;
+      }
       const sourceError = toSourceError(err, 'DECOMPRESS_FAILED');
       this.fail(sourceError);
       throw err;
     }
-
-    if (this.closed) return;
 
     let parsed: unknown;
     try {
@@ -159,12 +168,31 @@ export class TapeSource implements SnapshotSource {
       throw validationError;
     }
 
+    return validateTape(parsed, this.expectedContractVersion);
+  }
+
+  async connect(): Promise<void> {
+    if (this.closed) {
+      throw new TapeValidationError('CLOSED', 'TapeSource has already been closed.');
+    }
+
+    this.stopTimer();
+    this.abortController?.abort();
+    this.abortController = new AbortController();
+    this.setStatus('loading', null);
+
     let validated: Tape;
     try {
-      validated = validateTape(parsed, this.expectedContractVersion);
+      validated = await this.acquireTape();
     } catch (err) {
-      const sourceError = toSourceError(err, 'INVALID_SHAPE');
-      this.fail(sourceError);
+      if (this.closed) return;
+      if (this.status !== 'error') {
+        const sourceError =
+          err instanceof TapeValidationError
+            ? err.toSourceError()
+            : toSourceError(err, 'INVALID_SHAPE');
+        this.fail(sourceError);
+      }
       throw err;
     }
 
@@ -240,7 +268,11 @@ export class TapeSource implements SnapshotSource {
         break;
       }
       case 'speed': {
-        if (typeof command.value === 'number' && Number.isFinite(command.value) && command.value > 0) {
+        if (
+          typeof command.value === 'number' &&
+          Number.isFinite(command.value) &&
+          command.value > 0
+        ) {
           this.speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, command.value));
           if (this.playing) {
             this.stopTimer();
@@ -453,3 +485,4 @@ export class TapeSource implements SnapshotSource {
     }
   }
 }
+
