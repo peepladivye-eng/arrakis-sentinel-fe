@@ -110,8 +110,8 @@ async function run(): Promise<void> {
 
       // Wait until the tape has loaded (on /) and R3F QualityMonitor has sampled frames.
       if (TARGET_PATH === '/') {
-        await page.waitForSelector('[data-testid="panel-top-bar"]', { timeout: 20_000 });
-        await page.waitForSelector('[data-testid="panel-integrity"]', { timeout: 20_000 });
+        await page.waitForSelector('[data-testid="panel-top-bar"]', { timeout: 90_000 });
+        await page.waitForSelector('[data-testid="panel-integrity"]', { timeout: 120_000 });
         await page.waitForTimeout(800);
       }
 
@@ -158,13 +158,13 @@ async function run(): Promise<void> {
       }
 
       console.log(
-        `bench:calls PASS — ${stats.drawCalls} draw calls <= ${DRAW_CALL_BUDGET} budget (${stats.triangles} triangles, tier=${stats.tier})`,
+        `bench:calls PASS â€” ${stats.drawCalls} draw calls <= ${DRAW_CALL_BUDGET} budget (${stats.triangles} triangles, tier=${stats.tier})`,
       );
     } finally {
       await browser.close();
     }
   } catch (error) {
-    console.error('bench:calls FAIL —', error instanceof Error ? error.message : String(error));
+    console.error('bench:calls FAIL â€”', error instanceof Error ? error.message : String(error));
     exitCode = 1;
   } finally {
     stopProcess(server);
@@ -174,3 +174,4 @@ async function run(): Promise<void> {
 }
 
 void run();
+

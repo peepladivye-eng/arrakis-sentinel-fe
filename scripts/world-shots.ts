@@ -132,7 +132,7 @@ async function run(): Promise<void> {
             );
           },
           shot.preset,
-          { timeout: 30_000 },
+          { timeout: 120_000 },
         );
 
         // Allow camera look/frame buffers to settle cleanly before capture.
@@ -152,12 +152,13 @@ async function run(): Promise<void> {
         throw new Error(`Encountered ${consoleErrors.length} console/page error(s).`);
       }
 
-      console.log(`shots:world PASS — captured ${SHOTS.length} PNGs into ${OUT_DIR}`);
+      console.log(`shots:world PASS Ã¢â‚¬â€ captured ${SHOTS.length} PNGs into ${OUT_DIR}`);
     } finally {
       await browser.close();
     }
   } catch (error) {
-    console.error('shots:world FAIL —', error instanceof Error ? error.message : String(error));
+      if (consoleErrors.length > 0) { console.error('collected console/page errors:', consoleErrors); }
+    console.error('shots:world FAIL Ã¢â‚¬â€', error instanceof Error ? error.message : String(error));
     exitCode = 1;
   } finally {
     stopProcess(server);

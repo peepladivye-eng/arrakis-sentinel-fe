@@ -20,12 +20,52 @@ function makeStormGrid(value: number): string {
   return encodeGrid(arr, GRID_SIZE);
 }
 
+const EMPTY_KPIS = {
+  spice_delivered_t: 0,
+  harvesters_lost: 0,
+  lost_worm: 0,
+  lost_storm: 0,
+  water_shortage_hours: 0,
+  harvesters_saved: 0,
+  thumpers_deployed: 0,
+  spoofs_caught: 0,
+  replans_risk: 0,
+  worm_events: 0,
+  strandings: 0,
+  harvesters_active: 0,
+  min_water_days: 0,
+  mission_health: 95,
+  sensors_quarantined: 0,
+  sensors_offline: 0,
+  fraud_loss: 0,
+  flagged: 0,
+  blocked: 0,
+  escrow_held: 0,
+  escrow_released: 0,
+  escrow_frozen: 0,
+} as const;
+
+const EMPTY_SOLARI = {
+  revenue: 0,
+  fuel: 0,
+  replacement: 0,
+  thumpers: 0,
+  water_purchase: 0,
+  shortage_penalty: 0,
+  rescue: 0,
+  net_profit: 0,
+  harvesters_saved: 0,
+  water_per_kg: 0,
+  recycling_index: 0.92,
+} as const;
+
 function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
   return {
     tick: 120,
-    sim_time: 'D2 06:00',
+    sim_time: 1800,
     speed: 1,
     policy: 'sentinel_full',
+    seed: 2027,
     risk_b64: makeStormGrid(0),
     storm_b64: makeStormGrid(0),
     entities: [
@@ -54,20 +94,43 @@ function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
         status: 'lost',
       },
     ],
-    hotspots: [{ cell: [32, 32], p: 0.8, eta_ticks: 3, drivers: ['seismic'] }],
+    hotspots: [
+      {
+        cell: [32, 32],
+        p: 0.8,
+        r: 1,
+        eta_ticks: 3,
+        drivers: ['seismic'],
+        label: 'H1',
+      },
+    ],
     shipments: [],
     alerts: [],
-    flagged_tx: [],
-    ledger_head: { index: 120, hash: 'abc', ok: true, first_bad: null },
-    kpis: {
-      spice_delivered: 100,
-      harvesters_lost: 0,
-      water_shortage_hours: 0,
-      fraud_loss: 0,
-      mission_health: 95,
+    kpis: { ...EMPTY_KPIS },
+    kpis_solari: { ...EMPTY_SOLARI },
+    active_events: [
+      { id: 'ev-storm', type: 'storm_front', params: {}, start: 100, end: 200, target: null, scripted: true },
+    ],
+    worm_events: [],
+    storms: [],
+    thumpers: [{ id: 'thump-1', cell: [40, 24], ticks_left: 8, saving: null }],
+    rescue: { assignments: [], unsaved: [] },
+    pareto: [],
+    imputed_cells: [],
+    sensor_sites: [],
+    assumptions: {
+      spice_price: 1200,
+      machine_value: 72000,
+      gamma: 0.0061,
+      c_fuel: 9,
+      recycling_index: 0.92,
+      thumper_cost: 300,
+      shortage_penalty_per_hour: 250,
     },
-    active_events: [],
-    thumpers: [{ id: 'thump-1', cell: [40, 24], ticks_left: 8 }],
+    model: { risk: 'hgb+isotonic', water: 'quantile-hgb+cqr' },
+    flagged_tx: [],
+    ledger_head: { index: 119, hash: 'abc', ok: true, first_bad: null },
+    chain: [],
     ...overrides,
   };
 }
@@ -77,7 +140,7 @@ describe('worldAdapter & camera limits integration', () => {
     const envRef = { current: createDefaultWorldEnv() };
     const cache = createWorldStormCache();
 
-    const calm = makeSnapshot({ tick: 10, storm_b64: makeStormGrid(0) });
+    const calm = makeSnapshot({ tick: 10, storm_b64: makeStormGrid(0), active_events: [] });
     updateWorldEnvFromSnapshot(envRef, calm, 1.5, cache);
     expect(envRef.current.timeSec).toBe(1.5);
     expect(envRef.current.weather.stormField).toBeInstanceOf(Float32Array);
@@ -87,7 +150,9 @@ describe('worldAdapter & camera limits integration', () => {
     const storm = makeSnapshot({
       tick: 120,
       storm_b64: makeStormGrid(0.7),
-      active_events: [{ type: 'storm_front', params: { intensity: 0.8 } }],
+      active_events: [
+        { id: 'ev-storm', type: 'storm_front', params: { intensity: 0.8 }, start: 100, end: 200, target: null, scripted: true },
+      ],
     });
     updateWorldEnvFromSnapshot(envRef, storm, 2.5, cache);
     expect(envRef.current.weather.density01).toBeGreaterThan(0.7);
@@ -103,7 +168,6 @@ describe('worldAdapter & camera limits integration', () => {
     const cache = createWorldStormCache();
 
     const snap = makeSnapshot({
-      active_events: [{ type: 'storm_front', params: {} }],
       entities: Array.from({ length: 10 }, (_, idx) => ({
         id: `harv-${idx}`,
         kind: 'harvester' as const,
@@ -122,14 +186,31 @@ describe('worldAdapter & camera limits integration', () => {
     expect(buf.items[1]?.kind).toBe('thumper');
     expect(buf.items[2]?.kind).toBe('storm');
     expect(buf.items[3]?.kind).toBe('vehicle');
-    // Verify cell [32, 32] maps to centered world (0, 0).
     expect(buf.items[0]?.x).toBe(0);
     expect(buf.items[0]?.z).toBe(0);
   });
 
+  it('places storm disturbances from real storm centres and skips the peak-cell fallback', () => {
+    const disturbanceRef = { current: createDisturbanceBuffer(8) };
+    const snap = makeSnapshot({
+      hotspots: [],
+      thumpers: [],
+      active_events: [],
+      storms: [{ id: 1, cx: 33.3, cy: 24.6, radius: 10.3, intensity: 0.8 }],
+    });
+
+    const count = updateDisturbancesFromSnapshot(disturbanceRef, snap);
+    const kinds = Array.from({ length: count }, (_, i) => disturbanceRef.current.items[i]?.kind);
+    expect(kinds).toContain('storm');
+    expect(kinds).not.toContain('worm');
+    const storm = disturbanceRef.current.items.find((item) => item.kind === 'storm');
+    expect(storm).toBeDefined();
+    expect(storm?.id).toBe('storm-1');
+  });
+
   it('excludes lost vehicles and non-moving entities from disturbances', () => {
     const disturbanceRef = { current: createDisturbanceBuffer() };
-    const snap = makeSnapshot({ hotspots: [], thumpers: [], active_events: [] });
+    const snap = makeSnapshot({ hotspots: [], thumpers: [], active_events: [], storms: [] });
     const count = updateDisturbancesFromSnapshot(disturbanceRef, snap);
     expect(count).toBe(1);
     expect(disturbanceRef.current.items[0]?.id).toBe('harv-1');
@@ -152,3 +233,4 @@ describe('worldAdapter & camera limits integration', () => {
     expect(cameraPathsConfig.limits.far).toBe(worldConfig.camera.far);
   });
 });
+

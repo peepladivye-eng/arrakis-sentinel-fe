@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decodeGrid, encodeGrid, GRID_CELLS, GRID_SIZE } from '../api/decode';
 import { POLICY_NAMES, type EntityKind, type Snapshot } from '../api/types';
+import { formatSimMinutes } from '../app/store';
 import { TapeValidationError, validateTape } from '../app/source';
 import { buildMockTape, SCRIPTED_EVENT_TICKS } from '../mock/seeded/buildMockTape';
 import { canonicalJson, sha256Hex } from '../mock/seeded/hash';
@@ -17,19 +18,10 @@ function encodeRawBytes(length: number): string {
   return btoa(chunks.join(''));
 }
 
-function countByKind(frame: Snapshot): Record<EntityKind, number> {
-  const counts: Record<EntityKind, number> = {
-    outpost: 0,
-    refinery: 0,
-    depot: 0,
-    vendor: 0,
-    harvester: 0,
-    carrier: 0,
-    sensor: 0,
-    rescuer: 0,
-  };
+function countByKind(frame: Snapshot): Partial<Record<EntityKind, number>> {
+  const counts: Partial<Record<EntityKind, number>> = {};
   for (const entity of frame.entities) {
-    counts[entity.kind] += 1;
+    counts[entity.kind] = (counts[entity.kind] ?? 0) + 1;
   }
   return counts;
 }
@@ -44,7 +36,6 @@ describe('FE-1a decodeGrid / encodeGrid', () => {
     const grid = new Float32Array(GRID_CELLS);
     for (let y = 0; y < GRID_SIZE; y += 1) {
       for (let x = 0; x < GRID_SIZE; x += 1) {
-        // Asymmetric pattern catches accidental transpose.
         grid[y * GRID_SIZE + x] = (x * 0.7 + y * 0.3) / (GRID_SIZE - 1);
       }
     }
@@ -60,7 +51,6 @@ describe('FE-1a decodeGrid / encodeGrid', () => {
       expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5 / 255 + 1e-6);
     }
 
-    // Spot-check asymmetric cell (x=10, y=3) vs (x=3, y=10)
     const a = decoded[3 * GRID_SIZE + 10] ?? 0;
     const b = decoded[10 * GRID_SIZE + 3] ?? 0;
     expect(a).toBeGreaterThan(b);
@@ -96,7 +86,17 @@ describe('FE-1a seeded hash & purity', () => {
   });
 });
 
-describe('FE-1a buildMockTape', () => {
+describe('FE-1a formatSimMinutes', () => {
+  it('formats integer sim minutes onto the D<d> HH:MM clock', () => {
+    expect(formatSimMinutes(0)).toBe('D1 00:00');
+    expect(formatSimMinutes(15)).toBe('D1 00:15');
+    expect(formatSimMinutes(1440)).toBe('D2 00:00');
+    expect(formatSimMinutes(4320)).toBe('D4 00:00');
+    expect(formatSimMinutes(2700)).toBe('D2 21:00');
+  });
+});
+
+describe('FE-1a buildMockTape (joined backend contract)', () => {
   const tapes = {
     baseline: buildMockTape('baseline', 2027),
     sentinel_no_trust: buildMockTape('sentinel_no_trust', 2027),
@@ -110,12 +110,12 @@ describe('FE-1a buildMockTape', () => {
       expect(tape.meta.ticks).toBe(288);
       expect(tape.meta.label).toBe('MOCK');
       expect(tape.meta.mock).toBe(true);
+      expect(tape.meta.service).toBe('mock');
       expect(tape.frames).toHaveLength(288);
 
       const validated = validateTape(tape);
       expect(validated.frames).toHaveLength(288);
 
-      // Verify world terrain layers decode as 64x64 grids
       for (const layerKey of ['elevation_b64', 'dune_b64', 'rock_b64', 'spice_b64'] as const) {
         const b64 = tape.world[layerKey];
         expect(typeof b64).toBe('string');
@@ -128,14 +128,22 @@ describe('FE-1a buildMockTape', () => {
       if (!first) continue;
 
       expect(first.preset?.name).toBe('MOCK');
-      expect(first.kpis_solari).toBeDefined();
+      expect(first.sim_time).toBe(0);
+      expect(first.kpis.spice_delivered_t).toBeGreaterThan(0);
+      expect(first.kpis.fraud_loss).toBeGreaterThanOrEqual(0);
+      expect(first.assumptions.spice_price).toBeGreaterThan(0);
+      expect(first.model.risk).toContain('mock');
+      expect(first.kpis_solari.net_profit).toBeDefined();
       expect(first.pareto?.length).toBe(5);
       expect(first.sensor_sites?.length).toBe(3);
+      expect(first.sensor_sites?.[0]?.gain).toBeGreaterThan(0);
+      expect(first.chain.length).toBeGreaterThan(0);
       expect(countByKind(first)).toEqual({
         outpost: 8,
         refinery: 2,
         depot: 3,
         vendor: 6,
+        broker: 1,
         harvester: 10,
         carrier: 4,
         sensor: 24,
@@ -164,26 +172,27 @@ describe('FE-1a buildMockTape', () => {
     expect(full.frames[SCRIPTED_EVENT_TICKS.fraudBurst]?.active_events.some((e) => e.type === 'fraud_burst')).toBe(true);
     expect(full.frames[SCRIPTED_EVENT_TICKS.ledgerTamper]?.active_events.some((e) => e.type === 'ledger_tamper')).toBe(true);
 
-    // One thumper deployed near tick 150
     const frame150 = full.frames[150];
     expect(frame150?.thumpers).toHaveLength(1);
+    expect(frame150?.thumpers[0]?.saving).not.toBeNull();
     expect(frame150?.rescue?.assignments.length).toBeGreaterThanOrEqual(1);
+    expect(frame150?.rescue?.assignments[0]?.tick).toBe(150);
+    expect(frame150?.worm_events.length).toBeGreaterThan(0);
+    expect(frame150?.storms.length).toBeGreaterThan(0);
 
-    // Imputed cells appear during storm burial and after spoof quarantine
     const hasImputed = full.frames.some((f) => (f.imputed_cells?.length ?? 0) > 0);
     expect(hasImputed).toBe(true);
 
-    // Fraud burst produces flagged transactions with reason codes
     const frame233 = full.frames[233];
     expect(frame233?.flagged_tx.length).toBeGreaterThan(0);
     expect(frame233?.flagged_tx[0]?.reasons.length).toBeGreaterThan(0);
+    expect(frame233?.flagged_tx[0]?.held).toBeDefined();
 
-    // Ledger tamper breaks at block 255 starting at tick 260
     expect(full.frames[259]?.ledger_head.ok).toBe(true);
     expect(full.frames[260]?.ledger_head.ok).toBe(false);
     expect(full.frames[260]?.ledger_head.first_bad).toBe(255);
+    expect(full.frames[260]?.chain.some((b) => b.ok === false)).toBe(true);
 
-    // risk_hi >= risk everywhere on sampled frame
     const risk = decodeGrid(frame150?.risk_b64 ?? '');
     const riskHi = decodeGrid(frame150?.risk_hi_b64 ?? '');
     for (let i = 0; i < GRID_CELLS; i += 1) {
@@ -196,19 +205,20 @@ describe('FE-1a buildMockTape', () => {
     const noTrustLast = tapes.sentinel_no_trust.frames[287];
     const fullLast = tapes.sentinel_full.frames[287];
 
-    // Baseline loses a harvester after the spoof at tick 200.
     expect(baseLast?.kpis.harvesters_lost).toBe(1);
     expect(baseLast?.entities.find((e) => e.id === 'harvester-1')?.status).toBe('lost');
+    expect(
+      baseLast?.entities.find((e) => e.id === 'harvester-1')?.lost_cause,
+    ).toBe('worm');
 
-    // sentinel_no_trust avoids the worm but is fooled by fraud.
     expect(noTrustLast?.kpis.harvesters_lost).toBe(0);
     expect(noTrustLast?.kpis.fraud_loss ?? 0).toBeGreaterThan((fullLast?.kpis.fraud_loss ?? 0) * 3);
 
-    // sentinel_full catches spoof within 3 ticks (by tick 203), quarantines vendor at 260, keeps all harvesters.
     const sensorAt203 = tapes.sentinel_full.frames[203]?.entities.find((e) => e.id === 'sensor-1');
     expect(sensorAt203?.status).toBe('quarantined');
     expect(fullLast?.entities.find((e) => e.id === 'vendor-3')?.status).toBe('quarantined');
     expect(fullLast?.kpis.harvesters_lost).toBe(0);
+    expect(fullLast?.kpis.harvesters_saved).toBe(1);
   });
 });
 
@@ -231,7 +241,7 @@ describe('FE-1a validateTape rejects broken tapes with path or CONTRACT_VERSION 
     const frames = tape.frames as Array<Record<string, unknown>>;
     const frame0 = frames[0] as Record<string, unknown>;
     const kpis = frame0.kpis as Record<string, unknown>;
-    delete kpis.spice_delivered;
+    delete kpis.spice_delivered_t;
 
     expect(() => validateTape(tape)).toThrowError(TapeValidationError);
     try {
@@ -239,7 +249,7 @@ describe('FE-1a validateTape rejects broken tapes with path or CONTRACT_VERSION 
     } catch (err) {
       const e = err as TapeValidationError;
       expect(e.code).toBe('INVALID_SHAPE');
-      expect(e.message).toContain('frames[0].kpis.spice_delivered');
+      expect(e.message).toContain('frames[0].kpis.spice_delivered_t');
     }
   });
 
@@ -265,19 +275,19 @@ describe('FE-1a validateTape rejects broken tapes with path or CONTRACT_VERSION 
     const cases: Array<{ mutate: (frame: Record<string, unknown>) => void; expectedPath: string }> = [
       {
         mutate: (f) => {
-          f.thumpers = [{ id: 't1', cell: [10], ticks_left: 5 }];
+          f.thumpers = [{ id: 't1', cell: [10], ticks_left: 5, saving: null }];
         },
         expectedPath: 'frames[0].thumpers[0].cell',
       },
       {
         mutate: (f) => {
-          f.rescue = { assignments: [{ rescuer_id: 'r1', harvester_id: 'h1', eta: 'soon' }], unsaved: [] };
+          f.rescue = { assignments: [{ rescuer_id: 'r1', harvester_id: 'h1', eta: 'soon', tick: 1 }], unsaved: [] };
         },
         expectedPath: 'frames[0].rescue.assignments[0].eta',
       },
       {
         mutate: (f) => {
-          f.pareto = [{ weights: { beta: 10 }, exp_tonnes: 1, exp_loss: 2, water_use: 3, selected: 'yes' }];
+          f.pareto = [{ weights: { beta: 10, profit: 1 }, exp_tonnes: 1, exp_loss: 2, water_use: 3, selected: 'yes' }];
         },
         expectedPath: 'frames[0].pareto[0].selected',
       },
@@ -302,9 +312,27 @@ describe('FE-1a validateTape rejects broken tapes with path or CONTRACT_VERSION 
       },
       {
         mutate: (f) => {
+          f.sensor_sites = [{ cell: [1, 2], gain: 'high' }];
+        },
+        expectedPath: 'frames[0].sensor_sites[0].gain',
+      },
+      {
+        mutate: (f) => {
           f.preset = { name: '', aliases: {} };
         },
         expectedPath: 'frames[0].preset.name',
+      },
+      {
+        mutate: (f) => {
+          f.worm_events = [[1]];
+        },
+        expectedPath: 'frames[0].worm_events[0]',
+      },
+      {
+        mutate: (f) => {
+          f.model = { risk: 'x' };
+        },
+        expectedPath: 'frames[0].model.water',
       },
     ];
 
@@ -342,3 +370,5 @@ describe('FE-1a validateTape rejects broken tapes with path or CONTRACT_VERSION 
     }
   });
 });
+
+

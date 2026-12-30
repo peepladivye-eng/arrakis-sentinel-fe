@@ -246,3 +246,59 @@ describe('TapeSource and validateTape', () => {
     source3.close();
   });
 });
+
+describe('resolveTape hook parity', () => {
+  it('plays back an injected Tape identically to the same Tape fetched over a URL', async () => {
+    const tape = makeMockTapeData({ seed: 55, ticks: 6 });
+    const bytes = gzipTape(tape);
+
+    const hooked = new TapeSource({
+      url: '/tapes/hooked.tape.gz',
+      resolveTape: async () => tape,
+    });
+    const fetched = new TapeSource({
+      url: '/tapes/fetched.tape.gz',
+      fetchImpl: makeFetchReturning(bytes),
+    });
+
+    const hookedTicks: number[] = [];
+    const fetchedTicks: number[] = [];
+    hooked.onFrame((frame) => hookedTicks.push(frame.tick));
+    fetched.onFrame((frame) => fetchedTicks.push(frame.tick));
+
+    await hooked.connect();
+    await fetched.connect();
+
+    for (const source of [hooked, fetched]) {
+      source.control({ action: 'play' });
+      source.control({ action: 'pause' });
+      source.control({ action: 'step', value: 2 });
+      source.control({ action: 'step_back' });
+      source.control({ action: 'speed', value: 4 });
+      source.control({ action: 'seek', value: 4 });
+      source.control({ action: 'scrub', value: 2 });
+      source.control({ action: 'reset' });
+    }
+
+    expect(hookedTicks).toEqual(fetchedTicks);
+    expect(hooked.getBounds()).toEqual(fetched.getBounds());
+    expect(hooked.getMeta()).toEqual(fetched.getMeta());
+    expect(hooked.getWorld()).toEqual(fetched.getWorld());
+    expect(hooked.getTotalFrames()).toBe(fetched.getTotalFrames());
+    hooked.close();
+    fetched.close();
+  });
+
+  it('surfaces a typed SourceError with error status when resolveTape fails', async () => {
+    const source = new TapeSource({
+      url: '/tapes/broken-resolver.tape.gz',
+      resolveTape: async () => {
+        throw new Error('dual-feed resolution exploded');
+      },
+    });
+    await expect(source.connect()).rejects.toThrow();
+    expect(source.getStatus()).toBe('error');
+    expect(source.getError()?.code).toBe('INVALID_SHAPE');
+    source.close();
+  });
+});

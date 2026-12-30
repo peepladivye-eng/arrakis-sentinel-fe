@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeServer, makeMockTapeData, type FakeServerHandle } from '../../scripts/fakeServer';
 import type { Snapshot } from '../api/types';
-import { LiveSource, TapeSource } from '../app/source';
+import { isValidSnapshot, LiveSource, TapeSource } from '../app/source';
 
 class FakeSocket {
   static instances: FakeSocket[] = [];
@@ -145,3 +145,13 @@ describe('LiveSource and fakeServer', () => {
     source.close();
   });
 });
+
+describe('live payload joined-contract parity', () => {
+  it('validates every server snapshot payload through the shared joined-frame validator', () => {
+    const tape = makeMockTapeData({ seed: 909, policy: 'baseline', ticks: 4 });
+    for (const frame of tape.frames) {
+      expect(isValidSnapshot(frame)).toBe(true);
+    }
+  });
+});
+
