@@ -1,0 +1,374 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Replace all existing types in `src/api/types.ts` with the full joined": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585705374
+      },
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585720336
+      }
+    ],
+    "1.2 Write property test for the joined contract shape": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585705666
+      }
+    ],
+    "2.1 Create `src/app/source/joinedFrame.ts` with `validateJoinedFrameAt(raw, path)`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585705913
+      }
+    ],
+    "2.2 Write property test for `validateJoinedFrameAt`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585706102
+      }
+    ],
+    "3.1 Extract `decodeTapeBytes(response, bytes)` from the existing": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585706274
+      }
+    ],
+    "3.2 Implement `checkContractVersion(meta, expectedVersion)` in `validateTape.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585706431
+      }
+    ],
+    "3.3 Rewrite `validateTape(raw, expectedVersion)` in `validateTape.ts` to use": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585706656
+      }
+    ],
+    "3.4 Write property test for the Contract Version Rule": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585706816
+      }
+    ],
+    "4.1 Implement URL helpers in `src/app/source/backendTapes.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585707086
+      }
+    ],
+    "4.2 Write property test for URL helpers": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585707290
+      }
+    ],
+    "4.3 Implement `fetchAndParseTape(url, fetchImpl, signal)` in `backendTapes.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585707452
+      }
+    ],
+    "4.4 Implement `validateWorldTape(raw, expectedVersion)` in `backendTapes.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585707614
+      }
+    ],
+    "4.5 Implement `validateIntegrityTape(raw, expectedVersion)` in `backendTapes.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585707776
+      }
+    ],
+    "4.6 Implement `joinBackendTapes(worldTape, integrityTape)` in `backendTapes.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585707950
+      }
+    ],
+    "4.7 Write property tests for `joinBackendTapes`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585708102
+      }
+    ],
+    "4.8 Implement `createBackendTapeSource(policy, options)` in `backendTapes.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585708262
+      }
+    ],
+    "5.1 Add `resolveTape` optional property to `TapeSourceOptions` in": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585708430
+      }
+    ],
+    "5.2 Write property test for the `resolveTape` hook": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585708593
+      }
+    ],
+    "6.1 Add `tickMinutes`, `backendTapeSuffix`, and `integrityTapePrefix` to": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585708849
+      }
+    ],
+    "6.2 Implement `formatSimMinutes(minutes, tickMinutes?)` in": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585709024
+      }
+    ],
+    "6.3 Write property test for `formatSimMinutes`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585709236
+      }
+    ],
+    "6.4 Update `flushClockFromCurrentFrame` in `createSentinelStore.ts` to call": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585709457
+      }
+    ],
+    "6.5 Write property test for the store clock slice": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585709622
+      }
+    ],
+    "6.6 Switch `defaultSourceFactory` in `createSentinelStore.ts` from mock-URL": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585709793
+      }
+    ],
+    "6.7 Update `src/connect/runtime.ts` for backend URL default and mock-label rule": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585709979
+      }
+    ],
+    "6.8 Write property test for `isActiveTapeMock`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585710163
+      }
+    ],
+    "7.1 Update `src/connect/panels/core/mappers.ts` for joined contract fields": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585710389
+      }
+    ],
+    "7.2 Write property test for core mappers": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585710578
+      }
+    ],
+    "7.3 Update `src/connect/panels/extra/mappers.ts` for joined contract fields": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585710758
+      }
+    ],
+    "7.4 Write property test for extra mappers": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585711061
+      }
+    ],
+    "7.5 Update `src/connect/scene/adapters.ts` — worm-ripple placement": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585711235
+      }
+    ],
+    "7.6 Update `src/connect/scene/worldAdapter.ts` — storm-disturbance placement": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585711438
+      }
+    ],
+    "7.7 Write property test for scene adapters": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585711627
+      }
+    ],
+    "8.1 Update `src/mock/seeded/buildMockTape.ts` frame emission to the joined": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585711826
+      }
+    ],
+    "8.2 Update `scripts/fakeServer.ts` `makeMockTapeData` to emit joined frame": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585712013
+      }
+    ],
+    "8.3 Verify `scripts/build-mock-tapes.ts` produces valid archives": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585712402
+      }
+    ],
+    "8.4 Write property test for mock tape and live-payload parity": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585712601
+      }
+    ],
+    "9.1 Copy the six backend tape archives into `public/tapes/`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585712781
+      }
+    ],
+    "9.2 Update `src/tests/fe1a-decode-and-mock-tape.test.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585712965
+      }
+    ],
+    "9.3 Update `src/tests/stream-a2-tape-source.test.tsx`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585713139
+      }
+    ],
+    "9.4 Update `src/tests/stream-a2-store.test.tsx`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585713303
+      }
+    ],
+    "9.5 Update `src/tests/stream-a2-live-source.test.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585713521
+      }
+    ],
+    "9.6 Update `src/tests/fe2-wiring.test.tsx`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585713691
+      }
+    ],
+    "9.7 Update `src/tests/world-adapter.test.ts`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585713851
+      }
+    ],
+    "9.8 Update `src/tests/extra-panels.test.tsx`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585714032
+      }
+    ],
+    "9.9 Add version-mismatch and rejection test coverage": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585714221
+      }
+    ],
+    "9.10 Create `src/tests/backend-tapes.test.ts` — real-tape integration suite": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585714393
+      }
+    ],
+    "9.11 Record vendored tape gzip byte sizes in `docs/INTEGRATION-NOTES.md`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585714574
+      }
+    ],
+    "9.12 Rewrite `docs/CONTRACT.md`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585714849
+      }
+    ],
+    "9.13 Add resolved-conflict entry to `docs/BLOCKERS.md`": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585715076
+      }
+    ],
+    "9.14 Document dual-feed design and integration outcome in": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585715336
+      }
+    ],
+    "10. Final checkpoint — verify all gates pass": [
+      {
+        "executionId": "514e6485-e899-4734-8709-adf0658035a9",
+        "chatSessionId": "sess_fad73d5a-3d75-4259-96bb-d21ff7944409",
+        "timestamp": 1798585715518
+      }
+    ]
+  }
+}

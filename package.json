@@ -16,6 +16,7 @@
     "bench:calls": "node scripts/bench-calls.ts",
     "shots:world": "node scripts/world-shots.ts",
     "tapes:mock": "node scripts/build-mock-tapes.ts",
+    "tapes:backend": "node scripts/dev/vendor-backend-tapes.ts",
     "budgets": "node scripts/check-budgets.ts",
     "verify": "npm run check && npm run build && npm run budgets && npm run bench:calls",
     "format": "prettier --write .",
@@ -64,3 +65,5 @@
     "vitest": "^5.1.2"
   }
 }
+
+
