@@ -2,20 +2,26 @@ import { encodeGrid, GRID_CELLS, GRID_SIZE } from '../../api/decode.ts';
 import type {
   ActiveEvent,
   Alert,
+  Assumptions,
+  Block,
   EntityBase,
   EntityStatus,
   FlaggedTransaction,
+  Forecast,
   Hotspot,
   Kpis,
   KpisSolari,
   LedgerHead,
+  ModelState,
   ParetoPlan,
   PolicyName,
   PresetInfo,
   RescueAssignment,
   RescueUnsaved,
+  SensorSite,
   Shipment,
   Snapshot,
+  StormCell,
   Tape,
   Thumper,
 } from '../../api/types.ts';
@@ -24,7 +30,7 @@ import { computeTapeHash, sha256Hex } from './hash.ts';
 import { deriveRng, randRange, round4 } from './rng.ts';
 
 const TOTAL_TICKS = 288;
-const TICK_MINUTES = 15;
+const TICK_MINUTES = runtimeConfig.tickMinutes;
 
 export const SCRIPTED_EVENT_TICKS = {
   storm: 120,
@@ -38,6 +44,11 @@ export const SCRIPTED_EVENT_TICKS = {
 const SPICE_PRICE_SOLARI = 1200;
 const HARVESTER_REPLACEMENT_SOLARI = 42000;
 const SHORTAGE_PENALTY_PER_HOUR = 650;
+const THUMPER_COST_SOLARI = 300;
+const C_FUEL_SOLARI = 9;
+const RECYCLING_INDEX = 0.92;
+const MACHINE_VALUE_SOLARI = 72000;
+const GAMMA = 0.0061;
 
 const MOCK_PRESET: PresetInfo = {
   name: 'MOCK',
@@ -46,12 +57,25 @@ const MOCK_PRESET: PresetInfo = {
     refinery: 'Refinery (MOCK)',
     depot: 'Water Depot (MOCK)',
     vendor: 'Vendor (MOCK)',
+    broker: 'Broker (MOCK)',
     harvester: 'Harvester (MOCK)',
     carrier: 'Carrier (MOCK)',
     sensor: 'Sensor (MOCK)',
     rescuer: 'Rescuer (MOCK)',
   },
 };
+
+const MOCK_ASSUMPTIONS: Assumptions = {
+  spice_price: SPICE_PRICE_SOLARI,
+  machine_value: MACHINE_VALUE_SOLARI,
+  gamma: GAMMA,
+  c_fuel: C_FUEL_SOLARI,
+  recycling_index: RECYCLING_INDEX,
+  thumper_cost: THUMPER_COST_SOLARI,
+  shortage_penalty_per_hour: SHORTAGE_PENALTY_PER_HOUR,
+};
+
+const MOCK_MODEL: ModelState = { risk: 'seeded-mock', water: 'seeded-mock' };
 
 const PARETO_TEMPLATES: readonly Omit<ParetoPlan, 'selected'>[] = [
   { weights: { beta: 10, profit: 1.0 }, exp_tonnes: 148.4, exp_loss: 28.6, water_use: 412 },
@@ -72,6 +96,7 @@ interface GeneratedWorld {
   refineries: Array<{ id: string; name: string; pos: [number, number] }>;
   depots: Array<{ id: string; name: string; pos: [number, number] }>;
   vendors: Array<{ id: string; name: string; pos: [number, number] }>;
+  brokers: Array<{ id: string; name: string; pos: [number, number] }>;
   harvesters: Array<{
     id: string;
     name: string;
@@ -95,7 +120,7 @@ interface GeneratedWorld {
   victimHarvesterId: string;
   compromisedVendorId: string;
   thumperCell: [number, number];
-  sensorSites: Array<[number, number]>;
+  sensorSites: Array<{ cell: [number, number]; gain: number }>;
 }
 
 function clamp01(value: number): number {
@@ -175,14 +200,6 @@ function normalizeGrid(grid: Float32Array): Float32Array {
   return out;
 }
 
-function formatSimTime(tick: number): string {
-  const totalMinutes = tick * TICK_MINUTES;
-  const day = Math.floor(totalMinutes / 1440) + 1;
-  const hour = Math.floor((totalMinutes % 1440) / 60);
-  const minute = totalMinutes % 60;
-  return `D${day} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-}
-
 function lerpPoint(a: [number, number], b: [number, number], t: number): [number, number] {
   return [round4(a[0] + (b[0] - a[0]) * t), round4(a[1] + (b[1] - a[1]) * t)];
 }
@@ -227,7 +244,6 @@ function generateWorld(seed: number): GeneratedWorld {
   const terrainRng = deriveRng(seed, 1);
   const entityRng = deriveRng(seed, 2);
 
-  // Elevation fBM matching PLAN.md section 6.1
   const rawElevation = new Float32Array(GRID_CELLS);
   for (let k = 0; k <= 4; k += 1) {
     const amp = Math.pow(0.5, k);
@@ -239,7 +255,6 @@ function generateWorld(seed: number): GeneratedWorld {
   }
   const elevation = normalizeGrid(rawElevation);
 
-  // Rock mask: highest ~18% of elevation cells
   const sorted = Array.from(elevation).sort((a, b) => a - b);
   const rockCutoff = sorted[Math.floor(GRID_CELLS * 0.82)] ?? 0.72;
   const rock = new Float32Array(GRID_CELLS);
@@ -247,7 +262,6 @@ function generateWorld(seed: number): GeneratedWorld {
     rock[i] = (elevation[i] ?? 0) >= rockCutoff ? 1 : 0;
   }
 
-  // Dune depth: wind-aligned ridges, zero on rock
   const windAngle = 0.6;
   const cosT = Math.cos(windAngle);
   const sinT = Math.sin(windAngle);
@@ -265,7 +279,6 @@ function generateWorld(seed: number): GeneratedWorld {
     }
   }
 
-  // Spice density: smoothed noise blobs on sand only, scaled [0, 1]
   const rawSpice = gaussianBlur(makeWhiteNoise(terrainRng), 3.6);
   const normSpice = normalizeGrid(rawSpice);
   const spice = new Float32Array(GRID_CELLS);
@@ -281,7 +294,6 @@ function generateWorld(seed: number): GeneratedWorld {
       }
       const val = clamp01(((normSpice[i] ?? 0) - 0.42) / 0.52);
       spice[i] = val;
-      // Pick richest field comfortably inside map bounds so routes & sensors surround it cleanly.
       const inside = x >= 14 && x <= 50 && y >= 14 && y <= 50;
       if (inside && val > richVal) {
         richVal = val;
@@ -292,7 +304,6 @@ function generateWorld(seed: number): GeneratedWorld {
 
   const richField: [number, number] = [richIdx % GRID_SIZE, Math.floor(richIdx / GRID_SIZE)];
 
-  // 10 deterministic spice fields, index 0 is the richest field
   const spiceFields: Array<[number, number]> = [richField];
   for (let i = 1; i < 10; i += 1) {
     const angle = (i / 9) * Math.PI * 2 + randRange(entityRng, -0.25, 0.25);
@@ -303,22 +314,21 @@ function generateWorld(seed: number): GeneratedWorld {
     ]);
   }
 
-  // 8 outposts arranged in two loose arcs
   const outposts = Array.from({ length: 8 }, (_, idx) => {
     const angle = (idx / 8) * Math.PI * 2 + 0.2;
     const radius = 19 + randRange(entityRng, -2.5, 3.5);
-    const px = round4(Math.max(5, Math.min(58, 32 + Math.cos(angle) * radius)));
-    const py = round4(Math.max(5, Math.min(58, 32 + Math.sin(angle) * radius)));
     return {
       id: `outpost-${idx + 1}`,
       name: `Outpost ${idx + 1}`,
-      pos: [px, py] as [number, number],
+      pos: [
+        round4(Math.max(5, Math.min(58, 32 + Math.cos(angle) * radius))),
+        round4(Math.max(5, Math.min(58, 32 + Math.sin(angle) * radius))),
+      ] as [number, number],
       pop: Math.round(randRange(entityRng, 90, 260)),
       capL: Math.round(randRange(entityRng, 900, 1400)),
     };
   });
 
-  // 2 refineries
   const refineries = [
     {
       id: 'refinery-1',
@@ -338,14 +348,12 @@ function generateWorld(seed: number): GeneratedWorld {
     },
   ];
 
-  // 3 depots
   const depots = [
     { id: 'depot-1', name: 'Depot Alpha', pos: [14, 16] as [number, number] },
     { id: 'depot-2', name: 'Depot Beta', pos: [48, 22] as [number, number] },
     { id: 'depot-3', name: 'Depot Gamma', pos: [28, 49] as [number, number] },
   ];
 
-  // 6 vendors
   const vendors = Array.from({ length: 6 }, (_, idx) => {
     const angle = (idx / 6) * Math.PI * 2 + 0.5;
     const radius = 14 + randRange(entityRng, -1.5, 2.5);
@@ -359,7 +367,17 @@ function generateWorld(seed: number): GeneratedWorld {
     };
   });
 
-  // 10 harvesters (harvester-1 works the richest field near the spoofed sensor)
+  const brokers = [
+    {
+      id: 'broker-1',
+      name: 'Broker B1',
+      pos: [
+        round4(clampCell(richField[0] + 4)),
+        round4(clampCell(richField[1] + 6)),
+      ] as [number, number],
+    },
+  ];
+
   const harvesters = Array.from({ length: 10 }, (_, idx) => {
     const refinery = refineries[idx % refineries.length] ?? refineries[0];
     const home = refinery ? refinery.pos : ([20, 20] as [number, number]);
@@ -374,24 +392,20 @@ function generateWorld(seed: number): GeneratedWorld {
     };
   });
 
-  // 4 water carriers
   const carriers = Array.from({ length: 4 }, (_, idx) => {
     const depot = depots[idx % depots.length] ?? depots[0];
     const outpost = outposts[(idx * 2) % outposts.length] ?? outposts[0];
-    const fromPos = depot ? depot.pos : ([14, 16] as [number, number]);
-    const toPos = outpost ? outpost.pos : ([24, 24] as [number, number]);
     return {
       id: `carrier-${idx + 1}`,
       name: `Carrier C${idx + 1}`,
       fromId: depot?.id ?? 'depot-1',
       toId: outpost?.id ?? 'outpost-1',
-      from: fromPos,
-      to: toPos,
+      from: depot ? depot.pos : ([14, 16] as [number, number]),
+      to: outpost ? outpost.pos : ([24, 24] as [number, number]),
       phase: round4(idx * 0.8),
     };
   });
 
-  // 24 sensors (sensor-1 placed beside the richest spice field)
   const sensors: Array<{ id: string; name: string; pos: [number, number] }> = [
     {
       id: 'sensor-1',
@@ -402,16 +416,16 @@ function generateWorld(seed: number): GeneratedWorld {
   for (let i = 1; i < 24; i += 1) {
     const gx = (i - 1) % 6;
     const gy = Math.floor((i - 1) / 6);
-    const sx = round4(clampCell(7 + gx * 10 + randRange(entityRng, -1.8, 1.8)));
-    const sy = round4(clampCell(8 + gy * 15 + randRange(entityRng, -2.0, 2.0)));
     sensors.push({
       id: `sensor-${i + 1}`,
       name: `Sensor S${i + 1}`,
-      pos: [sx, sy],
+      pos: [
+        round4(clampCell(7 + gx * 10 + randRange(entityRng, -1.8, 1.8))),
+        round4(clampCell(8 + gy * 15 + randRange(entityRng, -2.0, 2.0))),
+      ],
     });
   }
 
-  // 3 rescuers based at depots
   const rescuers = depots.map((depot, idx) => ({
     id: `rescuer-${idx + 1}`,
     name: `Rescuer R${idx + 1}`,
@@ -423,10 +437,14 @@ function generateWorld(seed: number): GeneratedWorld {
     round4(clampCell(richField[1] + 5)),
   ];
 
-  const sensorSites: Array<[number, number]> = [
-    [round4(clampCell(richField[0] - 5)), round4(clampCell(richField[1] + 4))],
-    [round4(clampCell(48)), round4(clampCell(12))],
-    [round4(clampCell(12)), round4(clampCell(48))],
+  const siteGainRng = deriveRng(seed, 77);
+  const sensorSites: Array<{ cell: [number, number]; gain: number }> = [
+    {
+      cell: [round4(clampCell(richField[0] - 5)), round4(clampCell(richField[1] + 4))],
+      gain: round4(randRange(siteGainRng, 4, 14)),
+    },
+    { cell: [48, 12], gain: round4(randRange(siteGainRng, 2, 9)) },
+    { cell: [12, 48], gain: round4(randRange(siteGainRng, 2, 9)) },
   ];
 
   return {
@@ -440,6 +458,7 @@ function generateWorld(seed: number): GeneratedWorld {
     refineries,
     depots,
     vendors,
+    brokers,
     harvesters,
     carriers,
     sensors,
@@ -463,51 +482,81 @@ function makeActiveEvents(tick: number): ActiveEvent[] {
 
   if (tick >= SCRIPTED_EVENT_TICKS.storm && tick < 176) {
     events.push({
+      id: 'mock-storm-front',
       type: 'storm_front',
-      start_tick: SCRIPTED_EVENT_TICKS.storm,
-      end_tick: 175,
-      params: { origin: 'north_east', intensity: 0.85 },
+      params: { edge: 'ne', radius: 12 },
+      start: SCRIPTED_EVENT_TICKS.storm,
+      end: 175,
+      target: null,
+      scripted: true,
     });
   }
   if (tick >= SCRIPTED_EVENT_TICKS.wormSurge && tick < 196) {
     events.push({
+      id: 'mock-worm-surge',
       type: 'worm_surge',
-      start_tick: SCRIPTED_EVENT_TICKS.wormSurge,
-      end_tick: 195,
       params: { target: 'richest_field', intensity: 0.92 },
+      start: SCRIPTED_EVENT_TICKS.wormSurge,
+      end: 195,
+      target: 'harvester-1',
+      scripted: true,
     });
   }
   if (tick >= SCRIPTED_EVENT_TICKS.sensorSpoof && tick < 226) {
     events.push({
+      id: 'mock-sensor-spoof',
       type: 'sensor_spoof',
-      start_tick: SCRIPTED_EVENT_TICKS.sensorSpoof,
-      end_tick: 225,
       params: { sensor_id: 'sensor-1', reported_calm: true },
+      start: SCRIPTED_EVENT_TICKS.sensorSpoof,
+      end: 225,
+      target: 'sensor-1',
+      scripted: true,
     });
   }
   if (tick >= SCRIPTED_EVENT_TICKS.fraudBurst && tick < 256) {
     events.push({
+      id: 'mock-fraud-burst',
       type: 'fraud_burst',
-      start_tick: SCRIPTED_EVENT_TICKS.fraudBurst,
-      end_tick: 255,
       params: { pattern: 'phantom_harvest_wash_trade', claimed_t: 14.0, recorded_t: 6.1 },
+      start: SCRIPTED_EVENT_TICKS.fraudBurst,
+      end: 255,
+      target: 'vendor-3',
+      scripted: true,
     });
   }
   if (tick >= SCRIPTED_EVENT_TICKS.ledgerTamper) {
     events.push({
+      id: 'mock-ledger-tamper',
       type: 'ledger_tamper',
-      start_tick: SCRIPTED_EVENT_TICKS.ledgerTamper,
-      end_tick: TOTAL_TICKS - 1,
       params: { block: SCRIPTED_EVENT_TICKS.tamperBlock, vendor_id: 'vendor-3' },
+      start: SCRIPTED_EVENT_TICKS.ledgerTamper,
+      end: TOTAL_TICKS - 1,
+      target: 'vendor-3',
+      scripted: true,
     });
   }
 
   return events;
 }
 
+function makeChain(tick: number, tamperActive: boolean, seed: number, policy: PolicyName): Block[] {
+  const headIndex = Math.max(0, tick - 1);
+  const chain: Block[] = [];
+  const start = Math.max(0, headIndex - 11);
+  for (let index = start; index <= headIndex; index += 1) {
+    const bad = tamperActive && index >= SCRIPTED_EVENT_TICKS.tamperBlock;
+    chain.push({
+      index,
+      hash: sha256Hex(`${seed}:${policy}:${index}`).slice(0, 12),
+      ok: !bad,
+    });
+  }
+  return chain;
+}
+
 /**
  * Builds a deterministic 288-frame seeded mock Tape for the given policy and seed.
- * Uses Mulberry32 PRNG exclusively. Labels meta and preset as "MOCK".
+ * Emits the joined backend contract so mock tapes validate exactly like real tapes.
  */
 export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
   const world = generateWorld(seed);
@@ -530,6 +579,18 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
   let fraudLoss = 0;
   let cumulativeFuelCost = 0;
   let cumulativeWaterKl = 0;
+  let cumulativeWaterPurchase = 0;
+  let cumulativeRescueCost = 0;
+  let cumulativeThumperCost = 0;
+  let thumpersDeployed = 0;
+  let spoofsCaught = 0;
+  let replansRisk = 0;
+  let strandings = 0;
+  let wormEventCount = 0;
+  let escrowHeld = 0;
+  let escrowReleased = 0;
+  let escrowFrozen = 0;
+  let blockedCount = 0;
 
   const recentAlerts: Alert[] = [];
   const recentFlaggedTx: FlaggedTransaction[] = [];
@@ -541,29 +602,32 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
     const fraudActive = tick >= SCRIPTED_EVENT_TICKS.fraudBurst && tick < 256;
     const tamperActive = tick >= SCRIPTED_EVENT_TICKS.ledgerTamper;
 
-    // Sentinel full detects spoof within 3 ticks (tick 202).
     const spoofDetected = isFull && tick >= SCRIPTED_EVENT_TICKS.sensorSpoof + 2;
     const vendorQuarantined = isFull && tamperActive;
     const victimLost = isBaseline && tick >= SCRIPTED_EVENT_TICKS.sensorSpoof + 5;
 
     if (victimLost && harvestersLost === 0) {
       harvestersLost = 1;
+      strandings = 1;
     }
     if (!isBaseline && tick === SCRIPTED_EVENT_TICKS.wormSurge + 4) {
       harvestersSaved = 1;
     }
 
-    // Thumper deployed near tick 150 under sentinel policies (12-tick lifetime).
     const thumpers: Thumper[] = [];
     if (!isBaseline && tick >= SCRIPTED_EVENT_TICKS.wormSurge && tick < SCRIPTED_EVENT_TICKS.wormSurge + 12) {
+      if (tick === SCRIPTED_EVENT_TICKS.wormSurge) {
+        thumpersDeployed = 1;
+        cumulativeThumperCost += THUMPER_COST_SOLARI;
+      }
       thumpers.push({
         id: 'thumper-1',
         cell: world.thumperCell,
         ticks_left: SCRIPTED_EVENT_TICKS.wormSurge + 12 - tick,
+        saving: round4(randRange(frameRng, 300, 900)),
       });
     }
 
-    // Update storm front sweeping from north-east (x high, y low)
     const stormProgress = stormActive ? (tick - SCRIPTED_EVENT_TICKS.storm) / 56 : -1;
     const stormCenterX = 62 - stormProgress * 44;
     const stormCenterY = 4 + stormProgress * 38;
@@ -574,14 +638,16 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         if (stormActive) {
           const dx = x - stormCenterX;
           const dy = y - stormCenterY;
-          const bell = Math.exp(-(dx * dx + dy * dy) / 210);
-          intensity += 0.88 * bell;
+          intensity += 0.88 * Math.exp(-(dx * dx + dy * dy) / 210);
         }
         stormGrid[i] = clamp01(intensity);
       }
     }
 
-    // Compute dynamic entity positions
+    const storms: StormCell[] = stormActive
+      ? [{ id: 1, cx: round4(stormCenterX), cy: round4(stormCenterY), radius: 12, intensity: 0.85 }]
+      : [];
+
     const entities: EntityBase[] = [];
     const harvesterPositions: Array<[number, number]> = [];
     const wormCenter: [number, number] = [
@@ -589,7 +655,6 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       round4(clampCell(world.richField[1] + Math.cos(tick * 0.09) * 1.2)),
     ];
 
-    // 8 outposts
     let shortageThisTick = 0;
     for (let i = 0; i < world.outposts.length; i += 1) {
       const op = world.outposts[i];
@@ -599,9 +664,11 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       const baselinePenalty = isBaseline ? 0.22 : isNoTrust ? 0.08 : 0;
       const tankFraction = clamp01(drainWave - stormDip - baselinePenalty);
       const tankL = round4(tankFraction * op.capL);
-      const p10 = round4(clamp01(tankFraction - 0.14));
-      const p50 = round4(clamp01(tankFraction - 0.04));
-      const p90 = round4(clamp01(tankFraction + 0.11));
+      const forecast: Forecast = {
+        p10: round4(clamp01(tankFraction - 0.14)),
+        p50: round4(clamp01(tankFraction - 0.04)),
+        p90: round4(clamp01(tankFraction + 0.11)),
+      };
       const shortage = tankFraction < 0.2;
       if (shortage) shortageThisTick += 1;
 
@@ -615,14 +682,11 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         pop: op.pop,
         tank_l: tankL,
         cap_l: op.capL,
-        forecast_p10: p10,
-        forecast_p50: p50,
-        forecast_p90: p90,
+        forecast,
         shortage,
       });
     }
 
-    // 2 refineries
     for (const ref of world.refineries) {
       entities.push({
         id: ref.id,
@@ -634,7 +698,6 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       });
     }
 
-    // 3 depots
     for (const dep of world.depots) {
       entities.push({
         id: dep.id,
@@ -643,10 +706,10 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         pos: dep.pos,
         trust: 0.93,
         status: 'ok',
+        stock_kl: round4(140 + (tick % 40)),
       });
     }
 
-    // 6 vendors
     for (const vendor of world.vendors) {
       const isCompromised = vendor.id === world.compromisedVendorId;
       let trust = 0.9;
@@ -671,10 +734,21 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         pos: vendor.pos,
         trust: round4(trust),
         status,
+        stock_kl: 400,
       });
     }
 
-    // 10 harvesters
+    for (const broker of world.brokers) {
+      entities.push({
+        id: broker.id,
+        kind: 'broker',
+        name: broker.name,
+        pos: broker.pos,
+        trust: 0.9,
+        status: 'ok',
+      });
+    }
+
     let victimPos: [number, number] = world.richField;
     for (let i = 0; i < world.harvesters.length; i += 1) {
       const h = world.harvesters[i];
@@ -682,29 +756,31 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
 
       const isVictim = h.id === world.victimHarvesterId;
       const avoidWorm = !isBaseline && (wormSurgeActive || (spoofActive && (!isFull || spoofDetected)));
+      if (avoidWorm && tick % 4 === 0) {
+        replansRisk += 1;
+      }
       const route = avoidWorm
         ? makeDetourRoute(h.home, h.field, wormCenter, 8.5)
         : makeStraightRoute(h.home, h.field, 4);
 
       let progress = 0.5 + 0.5 * Math.sin(tick * h.speed + h.phase);
       if (isVictim && spoofActive && isBaseline) {
-        progress = 1.0; // Baseline steers directly into the spoofed/hidden worm zone.
+        progress = 1.0;
       } else if (isVictim && victimLost) {
         progress = 1.0;
       }
 
-      const pos = isVictim && (victimLost || (isBaseline && spoofActive))
-        ? wormCenter
-        : lerpPoint(h.home, h.field, avoidWorm ? Math.min(0.62, progress) : progress);
+      const pos =
+        isVictim && (victimLost || (isBaseline && spoofActive))
+          ? wormCenter
+          : lerpPoint(h.home, h.field, avoidWorm ? Math.min(0.62, progress) : progress);
 
       if (isVictim) {
         victimPos = pos;
       }
 
-      const status: EntityStatus =
-        isVictim && victimLost ? 'lost' : avoidWorm && i === 0 ? 'degraded' : 'ok';
-      const task =
-        isVictim && victimLost ? 'lost' : avoidWorm ? 'reroute' : progress > 0.72 ? 'extract' : 'transit';
+      const status: EntityStatus = isVictim && victimLost ? 'lost' : avoidWorm && i === 0 ? 'degraded' : 'ok';
+      const task = isVictim && victimLost ? 'lost' : avoidWorm ? 'reroute' : progress > 0.72 ? 'extract' : 'transit';
       const cargo = isVictim && victimLost ? 0 : round4(progress * 11.4);
       const fuel = round4(Math.max(18, 100 - ((tick * 0.4 + i * 7) % 72)));
 
@@ -720,10 +796,13 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         route,
         cargo_t: cargo,
         fuel,
+        field: i % world.spiceFields.length,
+        dest: 'refinery-1',
+        replanned_at: avoidWorm ? tick : null,
+        lost_cause: isVictim && victimLost ? 'worm' : null,
       });
     }
 
-    // 4 water carriers + shipments
     const shipments: Shipment[] = [];
     for (const c of world.carriers) {
       const progress = 0.5 + 0.5 * Math.sin(tick * 0.08 + c.phase);
@@ -731,6 +810,7 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       const route = makeStraightRoute(c.from, c.to, 4);
       const kl = round4(18 + (stormActive ? 10 : 0) + (isFull ? 4 : 0));
       cumulativeWaterKl += kl * 0.05;
+      cumulativeWaterPurchase += kl * 0.02;
 
       entities.push({
         id: c.id,
@@ -739,17 +819,20 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         pos,
         trust: 0.94,
         status: 'ok',
+        task: 'transit',
         route,
+        load_kl: kl,
       });
       shipments.push({
         from: c.fromId,
         to: c.toId,
         kl,
+        carrier: c.id,
+        phase: progress > 0.5 ? 'to_source' : 'to_sink',
         route,
       });
     }
 
-    // Risk grid: smooth background noise + bumps at harvesters + worm surge near richest field
     let maxRiskVal = -1;
     let maxRiskCell: [number, number] = world.richField;
     for (let y = 0; y < GRID_SIZE; y += 1) {
@@ -759,14 +842,12 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         const temporal = 0.05 * Math.sin(tick * 0.07 + x * 0.14 + y * 0.11);
         let r = base + temporal;
 
-        // Harvester seismic bumps
         for (const hp of harvesterPositions) {
           const dx = x - hp[0];
           const dy = y - hp[1];
           r += 0.22 * Math.exp(-(dx * dx + dy * dy) / 14);
         }
 
-        // Worm surge bump near richest spice field
         if (wormSurgeActive) {
           const dx = x - wormCenter[0];
           const dy = y - wormCenter[1];
@@ -774,12 +855,10 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         } else if (spoofActive) {
           const dx = x - wormCenter[0];
           const dy = y - wormCenter[1];
-          // Under un-detected spoof, the map falsely looks calm; sentinel_full heals it once detected.
           const visibleFactor = isFull && spoofDetected ? 0.78 : 0.12;
           r += visibleFactor * Math.exp(-(dx * dx + dy * dy) / 24);
         }
 
-        // Thumper pulls minor risk away toward decoy site
         if (thumpers.length > 0) {
           const tdx = x - world.thumperCell[0];
           const tdy = y - world.thumperCell[1];
@@ -798,7 +877,6 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       }
     }
 
-    // 24 sensors + imputed cells
     const imputedCells: Array<[number, number]> = [];
     for (let i = 0; i < world.sensors.length; i += 1) {
       const s = world.sensors[i];
@@ -809,20 +887,27 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       const trueRiskAtSensor = riskGrid[sy * GRID_SIZE + sx] ?? 0;
 
       const isSpoofed = s.id === world.spoofedSensorId && spoofActive;
-      const buriedByStorm = stormAtSensor > 0.7 && (i % 3 === 0);
+      const buriedByStorm = stormAtSensor > 0.7 && i % 3 === 0;
 
       let trust = 0.91;
       let status: EntityStatus = 'ok';
       let reading = trueRiskAtSensor;
       let consistency = 0.93 - stormAtSensor * 0.18;
+      let z = 0;
+      let flagged = false;
 
       if (isSpoofed) {
-        reading = 0.02; // Reports calm while worm lurks beneath.
+        reading = 0.02;
         consistency = 0.11;
+        z = 2.4;
+        flagged = true;
         if (spoofDetected) {
           trust = 0.19;
           status = 'quarantined';
           imputedCells.push([sx, sy]);
+          if (tick === SCRIPTED_EVENT_TICKS.sensorSpoof + 2) {
+            spoofsCaught = 1;
+          }
         } else if (isFull && tick === SCRIPTED_EVENT_TICKS.sensorSpoof + 1) {
           trust = 0.44;
           status = 'degraded';
@@ -842,31 +927,37 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         status,
         reading: round4(clamp01(reading)),
         consistency: round4(clamp01(consistency)),
+        z: round4(z),
+        flagged,
       });
     }
 
-    // 3 rescuers + rescue assignments
     const rescueAssignments: RescueAssignment[] = [];
     const rescueUnsaved: RescueUnsaved[] = [];
-    const rescueWindow = !isBaseline && tick >= SCRIPTED_EVENT_TICKS.wormSurge && tick < SCRIPTED_EVENT_TICKS.wormSurge + 16;
+    const rescueWindow =
+      !isBaseline &&
+      tick >= SCRIPTED_EVENT_TICKS.wormSurge &&
+      tick < SCRIPTED_EVENT_TICKS.wormSurge + 16;
 
     for (let i = 0; i < world.rescuers.length; i += 1) {
       const r = world.rescuers[i];
       if (!r) continue;
       let pos = r.base;
-      let status: EntityStatus = 'ok';
       let route: Array<[number, number]> | undefined;
+      let target: string | null = null;
 
       if (rescueWindow && i === 0) {
         const t = (tick - SCRIPTED_EVENT_TICKS.wormSurge) / 15;
         pos = lerpPoint(r.base, victimPos, t);
         route = makeStraightRoute(r.base, victimPos, 4);
-        status = 'ok';
+        target = world.victimHarvesterId;
         rescueAssignments.push({
           rescuer_id: r.id,
           harvester_id: world.victimHarvesterId,
           eta: Math.max(1, Math.ceil(distance(pos, victimPos) / 4)),
+          tick,
         });
+        cumulativeRescueCost += 200;
       }
 
       entities.push({
@@ -875,8 +966,9 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         name: r.name,
         pos,
         trust: 0.96,
-        status,
+        status: 'ok',
         ...(route ? { route } : {}),
+        target,
       });
     }
 
@@ -887,17 +979,18 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       });
     }
 
-    // Top 8 hotspots
     const hotspots: Hotspot[] = [
       {
         cell: maxRiskCell,
         p: round4(Math.max(0.25, maxRiskVal)),
+        r: 1,
         eta_ticks: Math.max(1, wormSurgeActive ? 3 : 9),
         drivers: wormSurgeActive
           ? ['worm_surge', 'seismic_spike']
           : spoofActive && spoofDetected
             ? ['sensor_spoof_healed', 'seismic_spike']
             : ['seismic_drift'],
+        label: 'H1',
       },
     ];
     for (let i = 1; i < 8; i += 1) {
@@ -908,12 +1001,20 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       hotspots.push({
         cell: [cx, cy],
         p: round4(clamp01(Math.max(0.1, cellRisk))),
+        r: round4(clamp01(cellRisk)),
         eta_ticks: Math.max(2, 16 - i),
         drivers: stormActive && i % 2 === 0 ? ['storm_front', 'harvester_noise'] : ['harvester_noise'],
+        label: `H${i + 1}`,
       });
     }
 
-    // Scripted alerts emitted at exact ticks
+    const wormEvents: Array<[number, number]> = wormSurgeActive
+      ? [[Math.round(wormCenter[0]), Math.round(wormCenter[1])]]
+      : [];
+    if (tick === SCRIPTED_EVENT_TICKS.wormSurge) {
+      wormEventCount += 1;
+    }
+
     if (tick === SCRIPTED_EVENT_TICKS.storm) {
       recentAlerts.unshift({
         id: `alert-storm-${tick}`,
@@ -983,7 +1084,6 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       recentAlerts.length = 16;
     }
 
-    // Flagged transactions with reason codes (fraud burst at tick 230)
     if (fraudActive && tick % 3 === 0) {
       const idx = Math.floor((tick - SCRIPTED_EVENT_TICKS.fraudBurst) / 3);
       const reasonOptions: string[][] = [
@@ -994,30 +1094,41 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       ];
       const reasons = reasonOptions[idx % reasonOptions.length] ?? ['phantom_harvest'];
       const amount = round4(6400 + frameRng() * 5200);
+      const held = isFull && idx % 2 === 0;
       recentFlaggedTx.unshift({
         id: `tx-fraud-${tick}`,
+        tick,
+        type: 'spice_sale',
+        from_id: world.compromisedVendorId,
+        to_id: world.victimHarvesterId,
+        amount_solari: amount,
         score: round4(0.76 + (idx % 4) * 0.05),
         reasons,
-        tick,
-        amount_solari: amount,
+        held,
       });
       if (recentFlaggedTx.length > 20) {
         recentFlaggedTx.length = 20;
       }
-
-      // Baseline & sentinel_no_trust suffer full fraud loss; sentinel_full freezes escrow.
-      if (isFull) {
-        fraudLoss += amount * 0.08;
-      } else {
-        fraudLoss += amount;
+      if (held) {
+        escrowHeld += 1;
+        blockedCount += 1;
+        escrowFrozen += 1;
+      } else if (isFull) {
+        escrowReleased += 1;
       }
+      fraudLoss += isFull ? amount * 0.08 : amount;
     } else if (tick > 40 && tick % 28 === 0) {
+      const amount = round4(1100 + frameRng() * 400);
       recentFlaggedTx.unshift({
         id: `tx-check-${tick}`,
+        tick,
+        type: 'water_purchase',
+        from_id: 'depot-1',
+        to_id: 'vendor-1',
+        amount_solari: amount,
         score: round4(0.61 + frameRng() * 0.08),
         reasons: ['outlier_price'],
-        tick,
-        amount_solari: round4(1100 + frameRng() * 400),
+        held: false,
       });
       if (recentFlaggedTx.length > 20) {
         recentFlaggedTx.length = 20;
@@ -1027,7 +1138,6 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       }
     }
 
-    // KPI accumulation
     const harvestRate = victimLost ? 0.54 : isFull ? 0.72 : isNoTrust ? 0.68 : 0.62;
     spiceDelivered += harvestRate;
     cumulativeFuelCost += isBaseline ? 72 : 58;
@@ -1035,10 +1145,19 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
 
     const replacement = harvestersLost * HARVESTER_REPLACEMENT_SOLARI;
     const revenue = round4(spiceDelivered * SPICE_PRICE_SOLARI);
-    const fuel = round4(cumulativeFuelCost);
+    const fuel = round4(cumulativeFuelCost * C_FUEL_SOLARI);
     const shortagePenalty = round4(waterShortageHours * SHORTAGE_PENALTY_PER_HOUR);
     const fraudLossRounded = round4(fraudLoss);
-    const netProfit = round4(revenue - fuel - replacement - fraudLossRounded - shortagePenalty);
+    const netProfit = round4(
+      revenue -
+        fuel -
+        replacement -
+        fraudLossRounded -
+        shortagePenalty -
+        cumulativeThumperCost -
+        cumulativeRescueCost -
+        cumulativeWaterPurchase,
+    );
     const waterPerKg = round4(cumulativeWaterKl / Math.max(1, spiceDelivered));
 
     const missionHealth = round4(
@@ -1053,22 +1172,42 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
     );
 
     const kpis: Kpis = {
-      spice_delivered: round4(spiceDelivered),
+      spice_delivered_t: round4(spiceDelivered),
       harvesters_lost: harvestersLost,
+      lost_worm: harvestersLost,
+      lost_storm: 0,
       water_shortage_hours: round4(waterShortageHours),
-      fraud_loss: fraudLossRounded,
+      harvesters_saved: harvestersSaved,
+      thumpers_deployed: thumpersDeployed,
+      spoofs_caught: spoofsCaught,
+      replans_risk: replansRisk,
+      worm_events: wormEventCount,
+      strandings,
+      harvesters_active: 10 - harvestersLost,
+      min_water_days: round4(clamp01(1 - waterShortageHours / 100) * 3),
       mission_health: missionHealth,
+      sensors_quarantined: spoofDetected ? 1 : 0,
+      sensors_offline: 0,
+      fraud_loss: fraudLossRounded,
+      flagged: recentFlaggedTx.length,
+      blocked: blockedCount,
+      escrow_held: escrowHeld,
+      escrow_released: escrowReleased,
+      escrow_frozen: escrowFrozen,
     };
 
     const kpisSolari: KpisSolari = {
       revenue,
       fuel,
       replacement,
-      fraud_loss: fraudLossRounded,
+      thumpers: cumulativeThumperCost,
+      water_purchase: round4(cumulativeWaterPurchase),
       shortage_penalty: shortagePenalty,
+      rescue: round4(cumulativeRescueCost),
       net_profit: netProfit,
       harvesters_saved: harvestersSaved,
       water_per_kg: waterPerKg,
+      recycling_index: RECYCLING_INDEX,
     };
 
     const ledgerHead: LedgerHead = {
@@ -1077,6 +1216,11 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       ok: !tamperActive,
       first_bad: tamperActive ? SCRIPTED_EVENT_TICKS.tamperBlock : null,
     };
+
+    const sensorSites: SensorSite[] = world.sensorSites.map((site) => ({
+      cell: [site.cell[0], site.cell[1]],
+      gain: site.gain,
+    }));
 
     const selectedIndex = isBaseline ? 0 : isNoTrust ? 1 : 2;
     const pareto: ParetoPlan[] = PARETO_TEMPLATES.map((tpl, idx) => ({
@@ -1087,9 +1231,10 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
 
     frames.push({
       tick,
-      sim_time: formatSimTime(tick),
+      sim_time: tick * TICK_MINUTES,
       speed: 1,
       policy,
+      seed,
       risk_b64: encodeGrid(riskGrid),
       risk_hi_b64: encodeGrid(riskHiGrid),
       storm_b64: encodeGrid(stormGrid),
@@ -1097,19 +1242,24 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       hotspots,
       shipments,
       alerts: recentAlerts.map((a) => ({ ...a })),
-      flagged_tx: recentFlaggedTx.map((tx) => ({ ...tx, reasons: [...tx.reasons] })),
-      ledger_head: ledgerHead,
       kpis,
+      kpis_solari: kpisSolari,
       active_events: makeActiveEvents(tick),
+      worm_events: wormEvents,
+      storms,
       thumpers,
       rescue: {
         assignments: rescueAssignments,
         unsaved: rescueUnsaved,
       },
       pareto,
-      kpis_solari: kpisSolari,
       imputed_cells: imputedCells,
-      sensor_sites: world.sensorSites.map((p) => [p[0], p[1]]),
+      sensor_sites: sensorSites,
+      assumptions: { ...MOCK_ASSUMPTIONS },
+      model: { ...MOCK_MODEL },
+      flagged_tx: recentFlaggedTx.map((tx) => ({ ...tx, reasons: [...tx.reasons] })),
+      ledger_head: ledgerHead,
+      chain: makeChain(tick, tamperActive, seed, policy),
       preset: {
         name: MOCK_PRESET.name,
         aliases: { ...MOCK_PRESET.aliases },
@@ -1125,15 +1275,18 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
       policy,
       ticks: frames.length,
       tape_hash: tapeHash,
+      service: 'mock',
       contract_version: runtimeConfig.contractVersion,
       label: 'MOCK',
       mock: true,
     },
     world: {
-      grid_size: GRID_SIZE,
+      service: 'mock',
+      seed,
+      size: GRID_SIZE,
       cell_km: 1,
       tick_minutes: TICK_MINUTES,
-      preset: 'MOCK',
+      grid_size: GRID_SIZE,
       label: 'MOCK',
       mock: true,
       elevation_b64: encodeGrid(world.elevation),
@@ -1147,12 +1300,15 @@ export function buildMockTape(policy: PolicyName, seed = 2027): Tape {
         refinery: world.refineries.length,
         depot: world.depots.length,
         vendor: world.vendors.length,
+        broker: world.brokers.length,
         harvester: world.harvesters.length,
         carrier: world.carriers.length,
         sensor: world.sensors.length,
         rescuer: world.rescuers.length,
       },
+      preset: { name: MOCK_PRESET.name, aliases: { ...MOCK_PRESET.aliases } },
     },
     frames,
   };
 }
+
