@@ -6,6 +6,19 @@ import type { ParetoPanelProps, ParetoPlan } from '../../../ui/panels/extra/pare
 import type { ReplayPanelProps, ReplayTickEntry } from '../../../ui/panels/extra/replay/ReplayPanel';
 import type { RescueAssignment, RescuePanelProps, UnsavedHarvester } from '../../../ui/panels/extra/rescue/RescuePanel';
 
+function emptyMetrics(policy: Snapshot['policy']): PolicyImpactMetrics {
+  return {
+    policy,
+    netProfit: 0,
+    lossAvoided: 0,
+    lossAvoidedCi95: null,
+    harvestersLost: 0,
+    harvestersSaved: 0,
+    fraudLoss: 0,
+    shortageExposure: 0,
+  };
+}
+
 export function mapImpactPanelProps(
   frame: Snapshot | null,
   frames: readonly Snapshot[],
@@ -14,93 +27,74 @@ export function mapImpactPanelProps(
   const finalFrame = frames[frames.length - 1] ?? frame;
   const activePolicy = finalFrame?.policy ?? 'sentinel_full';
   const ks = finalFrame?.kpis_solari;
+  const kpis = finalFrame?.kpis;
+
   const activeNet = ks?.net_profit ?? 0;
-  const activeLost = finalFrame?.kpis.harvesters_lost ?? 0;
-  const activeSaved = ks?.harvesters_saved ?? 0;
-  const activeFraud = ks?.fraud_loss ?? finalFrame?.kpis.fraud_loss ?? 0;
-  const activeShortage = finalFrame?.kpis.water_shortage_hours ?? 0;
+  const activeLost = kpis?.harvesters_lost ?? 0;
+  const activeSaved = ks?.harvesters_saved ?? kpis?.harvesters_saved ?? 0;
+  const activeFraud = kpis?.fraud_loss ?? 0;
+  const activeShortage = kpis?.water_shortage_hours ?? 0;
 
-  const baseMetrics: PolicyImpactMetrics =
-    activePolicy === 'baseline'
-      ? {
-          policy: 'baseline',
-          netProfit: activeNet,
-          lossAvoided: 0,
-          lossAvoidedCi95: null,
-          harvestersLost: activeLost,
-          harvestersSaved: activeSaved,
-          fraudLoss: activeFraud,
-          shortageExposure: activeShortage,
-        }
-      : {
-          policy: 'baseline',
-          netProfit: Math.round(activeNet * 0.68),
-          lossAvoided: 0,
-          lossAvoidedCi95: null,
-          harvestersLost: 1,
-          harvestersSaved: 0,
-          fraudLoss: Math.round(activeFraud * 4.2 + 48000),
-          shortageExposure: Number((activeShortage + 9.5).toFixed(1)),
-        };
+  // Only the loaded policy renders measured values; other columns stay empty
+  // rather than showing invented counterfactuals (AGENTS.md F7 / F11).
+  const activeMetrics: PolicyImpactMetrics = {
+    policy: activePolicy,
+    netProfit: activeNet,
+    lossAvoided: 0,
+    lossAvoidedCi95: null,
+    harvestersLost: activeLost,
+    harvestersSaved: activeSaved,
+    fraudLoss: activeFraud,
+    shortageExposure: activeShortage,
+  };
 
-  const noTrustMetrics: PolicyImpactMetrics =
-    activePolicy === 'sentinel_no_trust'
-      ? {
-          policy: 'sentinel_no_trust',
-          netProfit: activeNet,
-          lossAvoided: Math.round(activeNet - baseMetrics.netProfit),
-          lossAvoidedCi95: null,
-          harvestersLost: activeLost,
-          harvestersSaved: activeSaved,
-          fraudLoss: activeFraud,
-          shortageExposure: activeShortage,
-        }
-      : {
-          policy: 'sentinel_no_trust',
-          netProfit: Math.round(activeNet * 0.84),
-          lossAvoided: Math.round(activeNet * 0.84 - baseMetrics.netProfit),
-          lossAvoidedCi95: null,
-          harvestersLost: 0,
-          harvestersSaved: 1,
-          fraudLoss: Math.round(activeFraud * 3.8 + 42000),
-          shortageExposure: Number((activeShortage + 3.2).toFixed(1)),
-        };
-
-  const fullMetrics: PolicyImpactMetrics =
-    activePolicy === 'sentinel_full'
-      ? {
-          policy: 'sentinel_full',
-          netProfit: activeNet,
-          lossAvoided: Math.round(activeNet - baseMetrics.netProfit),
-          lossAvoidedCi95: null,
-          harvestersLost: activeLost,
-          harvestersSaved: activeSaved,
-          fraudLoss: activeFraud,
-          shortageExposure: activeShortage,
-        }
-      : {
-          policy: 'sentinel_full',
-          netProfit: Math.round(baseMetrics.netProfit * 1.42),
-          lossAvoided: Math.round(baseMetrics.netProfit * 0.42),
-          lossAvoidedCi95: null,
-          harvestersLost: 0,
-          harvestersSaved: 1,
-          fraudLoss: Math.round(activeFraud * 0.15),
-          shortageExposure: Number(Math.max(0, activeShortage - 4).toFixed(1)),
-        };
+  const policies: [PolicyImpactMetrics, PolicyImpactMetrics, PolicyImpactMetrics] = [
+    activePolicy === 'baseline' ? activeMetrics : emptyMetrics('baseline'),
+    activePolicy === 'sentinel_no_trust' ? activeMetrics : emptyMetrics('sentinel_no_trust'),
+    activePolicy === 'sentinel_full' ? activeMetrics : emptyMetrics('sentinel_full'),
+  ];
 
   const a = connectCopy.connect.impact.defaultAssumptions;
+  const assumptionsSource = finalFrame?.assumptions;
   const assumptions: ImpactAssumption[] = [
-    { id: 'spice-price', label: a.spicePriceLabel, value: a.spicePriceValue },
-    { id: 'replacement', label: a.replacementLabel, value: a.replacementValue },
-    { id: 'shortage', label: a.shortageLabel, value: a.shortageValue },
-    { id: 'recycling', label: a.recyclingLabel, value: a.recyclingValue },
-    { id: 'rho', label: a.riskBlendLabel, value: a.riskBlendValue },
-    { id: 'horizon', label: a.horizonLabel, value: a.horizonValue },
+    {
+      id: 'spice-price',
+      label: a.spicePriceLabel,
+      value: assumptionsSource ? assumptionsSource.spice_price.toFixed(0) : a.spicePriceValue,
+    },
+    {
+      id: 'replacement',
+      label: a.replacementLabel,
+      value: assumptionsSource ? assumptionsSource.machine_value.toFixed(0) : a.replacementValue,
+    },
+    {
+      id: 'shortage',
+      label: a.shortageLabel,
+      value: assumptionsSource
+        ? assumptionsSource.shortage_penalty_per_hour.toFixed(0)
+        : a.shortageValue,
+    },
+    {
+      id: 'recycling',
+      label: a.recyclingLabel,
+      value: assumptionsSource
+        ? assumptionsSource.recycling_index.toFixed(2)
+        : a.recyclingValue,
+    },
+    {
+      id: 'rho',
+      label: a.riskBlendLabel,
+      value: assumptionsSource ? assumptionsSource.gamma.toFixed(4) : a.riskBlendValue,
+    },
+    {
+      id: 'horizon',
+      label: a.horizonLabel,
+      value: a.horizonValue,
+    },
   ];
 
   return {
-    policies: [baseMetrics, noTrustMetrics, fullMetrics],
+    policies,
     assumptions,
     dataSource: isMock ? 'mock' : 'measured',
   };
@@ -175,12 +169,14 @@ export function mapReplayPanelProps(
   for (let i = startIdx; i <= endIdx; i += 1) {
     const f = frames[i];
     if (!f) continue;
-    const sensor = f.entities.find((e) => e.id === 'sensor-1') ?? f.entities.find((e) => e.kind === 'sensor');
+    const sensor =
+      f.entities.find((e) => e.id === 'SEN-10') ?? f.entities.find((e) => e.kind === 'sensor');
     const harv =
       (harvesterId ? f.entities.find((e) => e.id === harvesterId) : undefined) ??
       f.entities.find((e) => e.kind === 'harvester');
     const routeKey = JSON.stringify(harv?.route ?? []);
-    const replanned = i > startIdx && routeKey !== prevRouteKey;
+    const replanned =
+      (i > startIdx && routeKey !== prevRouteKey) || harv?.replanned_at === f.tick;
     prevRouteKey = routeKey;
 
     const risk = f.hotspots[0]?.p ?? 0;
@@ -198,7 +194,9 @@ export function mapReplayPanelProps(
     });
   }
 
-  const unit = frame.entities.find((e) => e.id === harvesterId) ?? frame.entities.find((e) => e.kind === 'harvester');
+  const unit =
+    frame.entities.find((e) => e.id === harvesterId) ??
+    frame.entities.find((e) => e.kind === 'harvester');
   return {
     unitLabel: unit?.name ?? unit?.id,
     entries,
@@ -219,27 +217,47 @@ export function mapLedgerEditorProps(
   }
 
   const firstBad = frame.ledger_head.first_bad;
-  const endIdx = Math.min(frames.length - 1, frame.ledger_head.index);
-  const startIdx = Math.max(0, endIdx - 5);
   const blocks: LedgerBlock[] = [];
 
-  for (let i = startIdx; i <= endIdx; i += 1) {
-    const f = frames[i];
-    if (!f) continue;
-    const prev = i > 0 ? frames[i - 1] : undefined;
-    const edited = Object.prototype.hasOwnProperty.call(editedBlocks, f.ledger_head.index);
-    const bad = firstBad !== null && f.ledger_head.index >= firstBad;
-    blocks.push({
-      index: f.ledger_head.index,
-      hash: f.ledger_head.hash,
-      prevHash: prev?.ledger_head.hash ?? '0000000000000000',
-      ownerId: bad ? 'vendor-3' : 'sensor-1',
-      payloadSummary:
-        editedBlocks[f.ledger_head.index] ??
-        (bad ? connectCopy.connect.ledger.tamperedSummary : connectCopy.connect.ledger.verifiedSummary),
-      valid: !bad && !edited,
-      edited,
+  if (frame.chain.length > 0) {
+    const chain = frame.chain.slice(-6);
+    chain.forEach((block, i) => {
+      const prev = chain[i - 1];
+      const edited = Object.prototype.hasOwnProperty.call(editedBlocks, block.index);
+      const bad = firstBad !== null && block.index >= firstBad;
+      blocks.push({
+        index: block.index,
+        hash: block.hash,
+        prevHash: prev?.hash ?? '0'.repeat(16),
+        ownerId: bad ? 'vendor-3' : 'sensor-1',
+        payloadSummary:
+          editedBlocks[block.index] ??
+          (bad ? connectCopy.connect.ledger.tamperedSummary : connectCopy.connect.ledger.verifiedSummary),
+        valid: block.ok && !bad && !edited,
+        edited,
+      });
     });
+  } else {
+    const endIdx = Math.min(frames.length - 1, frame.ledger_head.index);
+    const startIdx = Math.max(0, endIdx - 5);
+    for (let i = startIdx; i <= endIdx; i += 1) {
+      const f = frames[i];
+      if (!f) continue;
+      const prev = i > 0 ? frames[i - 1] : undefined;
+      const edited = Object.prototype.hasOwnProperty.call(editedBlocks, f.ledger_head.index);
+      const bad = firstBad !== null && f.ledger_head.index >= firstBad;
+      blocks.push({
+        index: f.ledger_head.index,
+        hash: f.ledger_head.hash,
+        prevHash: prev?.ledger_head.hash ?? '0000000000000000',
+        ownerId: bad ? 'vendor-3' : 'sensor-1',
+        payloadSummary:
+          editedBlocks[f.ledger_head.index] ??
+          (bad ? connectCopy.connect.ledger.tamperedSummary : connectCopy.connect.ledger.verifiedSummary),
+        valid: !bad && !edited,
+        edited,
+      });
+    }
   }
 
   return {
@@ -249,3 +267,4 @@ export function mapLedgerEditorProps(
     dataSource: isMock ? 'mock' : 'measured',
   };
 }
+

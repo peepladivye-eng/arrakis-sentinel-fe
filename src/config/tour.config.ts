@@ -2,8 +2,8 @@ import type { TourConfig } from '../tour/types.ts';
 
 /**
  * 90-second guided demo tour script defined purely as data.
- * Aligns with the deterministic mock tape event ticks in src/mock/seeded/buildMockTape.ts:
- *   120 storm front, 150 worm surge, 200 sensor spoof, 230 fraud burst, 260 ledger tamper.
+ * Aligns with the real backend tape beats (docs/CONTRACT.md) — storm 120, worm surge 150,
+ *   sensor spoof SEN-10 at 200, fraud flags from 230, ledger break at block 255 raised at 260.
  * Opens on a cold-open contrast (baseline loses Harvester H1 at tick 205, then sentinel_full
  * saves it), then walks chronologically through the scenario.
  */
@@ -109,3 +109,4 @@ export const tourTotalDurationSec = tourConfig.steps.reduce(
   (sum, step) => sum + step.durationSec,
   0,
 );
+

@@ -1,7 +1,14 @@
 import type { PolicyName, Snapshot, TapeMeta } from '../api/types';
 import { runtimeConfig } from '../config/runtime.config';
+import { backendConfig } from '../config/backend.config';
 import { createSentinelStore, type SentinelStoreBundle } from '../app/store';
-import { TapeSource, type SnapshotSource } from '../app/source';
+import {
+  buildBackendIntegrityTapeUrl,
+  createBackendTapeSource,
+  buildBackendWorldTapeUrl,
+  TapeSource,
+  type SnapshotSource,
+} from '../app/source';
 import type { Vec3Tuple } from '../scene/camera/cameraPaths.config';
 import type { HeightSampler } from '../scene/entities/types';
 import { cellToWorld } from '../scene/entities/coords';
@@ -50,7 +57,21 @@ export interface ConnectRuntime {
 }
 
 export function buildMockTapeUrl(policy: PolicyName): string {
-  return `${runtimeConfig.tapesPath}/mock-${policy}.json.gz`;
+  return backendConfig.mockTapeUrl(policy);
+}
+
+export function buildBackendTapeUrls(policy: PolicyName): {
+  worldUrl: string;
+  integrityUrl: string;
+} {
+  return {
+    worldUrl: buildBackendWorldTapeUrl(policy),
+    integrityUrl: buildBackendIntegrityTapeUrl(policy),
+  };
+}
+
+export function buildBackendTapeUrl(policy: PolicyName): string {
+  return buildBackendWorldTapeUrl(policy);
 }
 
 export function isSameOriginTapeUrl(rawUrl: string): boolean {
@@ -70,9 +91,15 @@ export interface CreateConnectRuntimeOptions {
 /**
  * Creates the single wiring hub between TapeSource, the zustand store,
  * ref-driven 3D scene layers, camera rig flights, and presentational panels.
+ * Policy tapes resolve through the dual-feed backend loader by default; the
+ * seeded mock tapes stay reachable via ?tape= overrides and tests.
  */
 export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}): ConnectRuntime {
-  const getTapeUrl = options.getTapeUrl ?? buildMockTapeUrl;
+  const getTapeUrl =
+    options.getTapeUrl ??
+    (backendConfig.tapeMode === 'mock'
+      ? (policy: PolicyName) => buildMockTapeUrl(policy)
+      : (policy: PolicyName) => buildBackendTapeUrl(policy));
   const worldListeners = new Set<() => void>();
 
   let activeSource: SnapshotSource | null = null;
@@ -97,10 +124,24 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
     });
   };
 
+  const makeBackendSource = (policy: PolicyName, initialTick?: number): TapeSource => {
+    return createBackendTapeSource({
+      policy,
+      ...(initialTick !== undefined ? { initialTick } : {}),
+      ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
+      ...(options.baseTickIntervalMs !== undefined
+        ? { baseTickIntervalMs: options.baseTickIntervalMs }
+        : {}),
+    });
+  };
+
   const store = createSentinelStore({
     initialPolicy: options.initialPolicy ?? 'sentinel_full',
     sourceFactory: (policy, targetTick) => {
-      const source = makeTapeSource(getTapeUrl(policy), targetTick);
+      const source =
+        backendConfig.tapeMode === 'mock'
+          ? makeTapeSource(getTapeUrl(policy), targetTick)
+          : makeBackendSource(policy, targetTick);
       activeSource = source;
       source.onStatus?.((status) => {
         if (status === 'ready') {
@@ -219,9 +260,9 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
     const meta = activeSource?.getMeta?.() ?? null;
     const frame = store.getFrame();
     if (!meta && !frame) return true;
-    const metaLabel = (meta as (TapeMeta & { label?: string; mock?: boolean }) | null)?.label;
-    const metaMock = (meta as (TapeMeta & { mock?: boolean }) | null)?.mock;
-    if (metaMock === true || metaLabel === 'MOCK') return true;
+    if (meta?.service === 'mock') return true;
+    if (meta?.label === 'MOCK') return true;
+    if (meta?.mock === true) return true;
     if (frame?.preset?.name === 'MOCK') return true;
     return false;
   };
@@ -279,3 +320,5 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
 }
 
 export const connectRuntime = createConnectRuntime();
+
+

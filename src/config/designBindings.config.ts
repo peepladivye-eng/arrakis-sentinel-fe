@@ -1,7 +1,7 @@
 /**
  * Maps each Command Center panel to its Snapshot source field(s).
  * snapshotPath: null means no direct field exists; the UI shows the fallback.
- * This file is data only — no imports from store or Snapshot.
+ * This file is data only â€” no imports from store or Snapshot.
  */
 
 export interface FieldBinding {
@@ -19,24 +19,24 @@ export const designBindings: readonly PanelBinding[] = [
   {
     panelId: 'top-bar',
     fields: [
-      { displayLabel: 'Mission Health', snapshotPath: 'kpis.mission_health', fallback: '—' },
-      { displayLabel: 'Current Tick', snapshotPath: 'tick', fallback: '—' },
+      { displayLabel: 'Mission Health', snapshotPath: 'kpis.mission_health', fallback: 'â€”' },
+      { displayLabel: 'Current Tick', snapshotPath: 'tick', fallback: 'â€”' },
       { displayLabel: 'Sim Time', snapshotPath: 'sim_time', fallback: '--:--' },
-      { displayLabel: 'Active Policy', snapshotPath: 'policy', fallback: '—' },
+      { displayLabel: 'Active Policy', snapshotPath: 'policy', fallback: 'â€”' },
     ],
   },
   {
     panelId: 'threat-oracle',
     fields: [
-      { displayLabel: 'Sector Threat Index', snapshotPath: 'kpis.mission_health', fallback: '—' },
-      { displayLabel: 'Top Hotspots', snapshotPath: 'hotspots', fallback: '—' },
-      { displayLabel: 'Active Alerts', snapshotPath: 'alerts', fallback: '—' },
+      { displayLabel: 'Sector Threat Index', snapshotPath: 'kpis.mission_health', fallback: 'â€”' },
+      { displayLabel: 'Top Hotspots', snapshotPath: 'hotspots', fallback: 'â€”' },
+      { displayLabel: 'Active Alerts', snapshotPath: 'alerts', fallback: 'â€”' },
     ],
   },
   {
     panelId: 'layers-panel',
     fields: [
-      { displayLabel: 'Layer Visibility State', snapshotPath: null, fallback: '—' },
+      { displayLabel: 'Layer Visibility State', snapshotPath: null, fallback: 'â€”' },
     ],
   },
   {
@@ -45,17 +45,17 @@ export const designBindings: readonly PanelBinding[] = [
       {
         displayLabel: 'Water Volume (kL)',
         snapshotPath: 'entities[kind=outpost].tank_l',
-        fallback: '—',
+        fallback: 'â€”',
       },
       {
         displayLabel: 'Reserve Capacity (kL)',
         snapshotPath: 'entities[kind=outpost].cap_l',
-        fallback: '—',
+        fallback: 'â€”',
       },
       {
         displayLabel: 'Shortage Flag',
         snapshotPath: 'entities[kind=outpost].shortage',
-        fallback: '—',
+        fallback: 'â€”',
       },
     ],
   },
@@ -65,17 +65,17 @@ export const designBindings: readonly PanelBinding[] = [
       {
         displayLabel: 'Overall Integrity %',
         snapshotPath: 'kpis.mission_health',
-        fallback: '—',
+        fallback: 'â€”',
       },
       {
         displayLabel: 'Entity Trust Score',
         snapshotPath: 'entities[].trust',
-        fallback: '—',
+        fallback: 'â€”',
       },
       {
         displayLabel: 'Lowest Entity Status',
         snapshotPath: 'entities[].status',
-        fallback: '—',
+        fallback: 'â€”',
       },
     ],
   },
@@ -85,12 +85,12 @@ export const designBindings: readonly PanelBinding[] = [
       {
         displayLabel: 'Solari Net Profit',
         snapshotPath: 'kpis_solari.net_profit',
-        fallback: '—',
+        fallback: 'â€”',
       },
       {
         displayLabel: 'Solari Revenue',
         snapshotPath: 'kpis_solari.revenue',
-        fallback: '—',
+        fallback: 'â€”',
       },
     ],
   },
@@ -104,31 +104,32 @@ export const designBindings: readonly PanelBinding[] = [
   {
     panelId: 'map-key',
     fields: [
-      { displayLabel: 'Map Key Items', snapshotPath: null, fallback: '—' },
-      { displayLabel: 'Sector Label', snapshotPath: null, fallback: '—' },
+      { displayLabel: 'Map Key Items', snapshotPath: null, fallback: 'â€”' },
+      { displayLabel: 'Sector Label', snapshotPath: null, fallback: 'â€”' },
     ],
   },
   {
     panelId: 'timeline',
     fields: [
-      { displayLabel: 'Current Tick', snapshotPath: 'tick', fallback: '—' },
+      { displayLabel: 'Current Tick', snapshotPath: 'tick', fallback: 'â€”' },
       { displayLabel: 'Playback Speed', snapshotPath: 'speed', fallback: '1' },
-      { displayLabel: 'Total Tape Duration', snapshotPath: null, fallback: '—' },
+      { displayLabel: 'Total Tape Duration', snapshotPath: null, fallback: 'â€”' },
     ],
   },
   {
     panelId: 'event-dock',
     fields: [
-      { displayLabel: 'Mission Alerts', snapshotPath: 'alerts', fallback: '—' },
-      { displayLabel: 'Active Events', snapshotPath: 'active_events', fallback: '—' },
+      { displayLabel: 'Mission Alerts', snapshotPath: 'alerts', fallback: 'â€”' },
+      { displayLabel: 'Active Events', snapshotPath: 'active_events', fallback: 'â€”' },
     ],
   },
   {
     panelId: 'integrity',
     fields: [
-      { displayLabel: 'Ledger Head', snapshotPath: 'ledger_head', fallback: '—' },
-      { displayLabel: 'Flagged Transactions', snapshotPath: 'flagged_tx', fallback: '—' },
-      { displayLabel: 'Entity Trust Leaderboard', snapshotPath: 'entities[].trust', fallback: '—' },
+      { displayLabel: 'Ledger Head', snapshotPath: 'ledger_head', fallback: 'â€”' },
+      { displayLabel: 'Flagged Transactions', snapshotPath: 'flagged_tx', fallback: 'â€”' },
+      { displayLabel: 'Entity Trust Leaderboard', snapshotPath: 'entities[].trust', fallback: 'â€”' },
     ],
   },
 ];
+

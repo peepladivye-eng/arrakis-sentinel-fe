@@ -3,6 +3,7 @@ import type { EntityKind, Snapshot } from '../../api/types';
 import { worldConfig } from '../../config/world.config';
 import { cellToWorld } from '../../scene/entities/coords';
 import {
+  type DisturbanceBuffer,
   pushDisturbance,
   type DisturbanceRef,
   type WorldEnvRef,
@@ -192,7 +193,22 @@ export function updateDisturbancesFromSnapshot(
     }
   }
 
-  // 3. Active storm events centered on peak storm cell (or region center)
+  // 3a. Real backend storm fronts: disturb around each storm centre (docs/CONTRACT.md section 1).
+  if (snapshot.storms.length > 0) {
+    for (let i = 0; i < snapshot.storms.length; i += 1) {
+      const storm = snapshot.storms[i];
+      if (!storm) continue;
+      const [wx, , wz] = cellToWorld(storm.cx, storm.cy, gridSize);
+      const strength = clamp01(storm.intensity) * stormStrength;
+      const radius = stormRadius * (0.6 + 0.8 * clamp01(storm.intensity));
+      if (!pushDisturbance(buffer, `storm-${storm.id}`, wx, wz, radius, strength, 'storm')) {
+        return buffer.count;
+      }
+    }
+    return advanceAfterStorms(buffer, snapshot, gridSize);
+  }
+
+  // 3b. Mock fallback: active storm event centered on peak storm cell (or region center)
   if (hasActiveStormEvent(snapshot)) {
     const stormCell: [number, number] = cache?.peakCell ?? [gridSize * 0.5, gridSize * 0.5];
     const [wx, , wz] = cellToWorld(stormCell[0], stormCell[1], gridSize);
@@ -216,3 +232,31 @@ export function updateDisturbancesFromSnapshot(
 
   return buffer.count;
 }
+
+
+/**
+ * Continues disturbance filling with moving vehicles after real storm fronts
+ * have consumed the storm disturbance budget (AGENTS.md F9, zero allocations).
+ */
+function advanceAfterStorms(
+  buffer: DisturbanceBuffer,
+  snapshot: Snapshot,
+  gridSize: number,
+): number {
+  const { vehicleRadius, vehicleStrength } = worldConfig.disturbance;
+  for (let i = 0; i < snapshot.entities.length; i += 1) {
+    const entity = snapshot.entities[i];
+    if (!entity || entity.status === 'lost' || !MOVING_VEHICLE_KINDS.has(entity.kind)) {
+      continue;
+    }
+    const [wx, , wz] = cellToWorld(entity.pos[0], entity.pos[1], gridSize);
+    if (!pushDisturbance(buffer, entity.id, wx, wz, vehicleRadius, vehicleStrength, 'vehicle')) {
+      return buffer.count;
+    }
+  }
+  return buffer.count;
+}
+
+
+
+

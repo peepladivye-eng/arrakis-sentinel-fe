@@ -121,7 +121,7 @@ function resolveSpoofs(
 ): SpoofFxItem[] {
   const spoofEvent = findActiveEvent(snapshot, 'sensor_spoof');
   const spoofProgress = spoofEvent
-    ? computeEventTickProgress(snapshot.tick, spoofEvent.start_tick, spoofEvent.end_tick) ?? 0.5
+    ? computeEventTickProgress(snapshot.tick, spoofEvent.start, spoofEvent.end) ?? 0.5
     : null;
   const eventSensorId =
     spoofEvent && typeof spoofEvent.params.sensor_id === 'string'
@@ -172,8 +172,8 @@ function resolveTamperPulses(
   if (tamperEvent) {
     progress = computeEventTickProgress(
       snapshot.tick,
-      tamperEvent.start_tick,
-      tamperEvent.end_tick,
+      tamperEvent.start,
+      tamperEvent.end,
     );
   }
   if (progress === null && ledgerBroken) {
@@ -215,10 +215,10 @@ function resolveFlaggedVendors(
   const tamperEvent = findActiveEvent(snapshot, 'ledger_tamper');
 
   const fraudProgress = fraudEvent
-    ? computeEventTickProgress(snapshot.tick, fraudEvent.start_tick, fraudEvent.end_tick)
+    ? computeEventTickProgress(snapshot.tick, fraudEvent.start, fraudEvent.end)
     : null;
   const tamperProgress = tamperEvent
-    ? computeEventTickProgress(snapshot.tick, tamperEvent.start_tick, tamperEvent.end_tick)
+    ? computeEventTickProgress(snapshot.tick, tamperEvent.start, tamperEvent.end)
     : null;
 
   const flaggedIds = new Set<string>();
@@ -243,7 +243,7 @@ function resolveFlaggedVendors(
         alert.id.startsWith('alert-fraud-') ||
         alert.text.toLowerCase().includes('fraud')
       ) {
-        flaggedIds.add(alert.entity_id);
+        if (alert.entity_id) flaggedIds.add(alert.entity_id);
       }
     }
   }
@@ -319,7 +319,7 @@ function resolveRescueBeacons(
 
   const wormEvent = findActiveEvent(snapshot, 'worm_surge');
   const wormProgress = wormEvent
-    ? computeEventTickProgress(snapshot.tick, wormEvent.start_tick, wormEvent.end_tick, 16)
+    ? computeEventTickProgress(snapshot.tick, wormEvent.start, wormEvent.end, 16)
     : null;
 
   const items: RescueBeaconFxItem[] = [];
@@ -379,3 +379,5 @@ export function mapFxFromSnapshot(
     rescueBeacons,
   };
 }
+
+

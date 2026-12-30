@@ -189,6 +189,18 @@ export function mapThumpersToView(frame: Snapshot | null): ThumperView[] {
 export function mapWormRipplesToView(frame: Snapshot | null): WormRippleEvent[] {
   if (!frame) return [];
   const events: WormRippleEvent[] = [];
+
+  // Real backend worm event cells take precedence (docs/CONTRACT.md section 1).
+  for (const [wormX, wormY] of frame.worm_events) {
+    events.push({
+      id: `worm-${frame.tick}-${wormX}-${wormY}`,
+      cell: [wormX, wormY],
+      maxRadius: 8.5,
+    });
+  }
+  if (events.length > 0) return events;
+
+  // Mock fallback: synthesize a ripple from the active surge event's top hotspot.
   const hasWormSurge = frame.active_events.some((ev) => ev.type === 'worm_surge');
   if (hasWormSurge && frame.hotspots[0]) {
     events.push({
@@ -220,3 +232,5 @@ export function computeFocusRequest(
     position: [clampedTargetX + distance * 0.65, wy + height, clampedTargetZ + distance],
   };
 }
+
+

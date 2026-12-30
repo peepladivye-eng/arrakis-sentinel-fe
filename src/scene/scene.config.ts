@@ -38,6 +38,7 @@ export const sceneConfig = {
     refinery: { colorToken: 'spice', shape: 'tower' },
     depot: { colorToken: 'text', shape: 'tank' },
     vendor: { colorToken: 'warn', shape: 'dome' },
+    broker: { colorToken: 'spice', shape: 'dome' },
     harvester: { colorToken: 'spice', shape: 'crawler' },
     carrier: { colorToken: 'water', shape: 'dot' },
     sensor: { colorToken: 'trust', shape: 'pylon' },
@@ -48,3 +49,4 @@ export const sceneConfig = {
 export function getSceneColor(token: ThemeColor): string {
   return theme.colors[token];
 }
+

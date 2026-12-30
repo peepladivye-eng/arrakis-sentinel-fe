@@ -1,6 +1,7 @@
-import type { Alert, EntityBase, PolicyName, Snapshot } from '../../../api/types';
+import type { Alert, EntityBase, EntityStatus, PolicyName, Snapshot } from '../../../api/types';
 import type { ClockSlice } from '../../../app/store';
 import { coreCopy } from '../../../config/copy/core.en';
+import { runtimeConfig } from '../../../config/runtime.config';
 import type { EntityCardData, EntityCardProps, EntityTelemetryField } from '../../../ui/panels/core/entity-card/EntityCard';
 import type { EventDockItem, EventDockProps } from '../../../ui/panels/core/event-dock/EventDock';
 import type {
@@ -14,7 +15,12 @@ import type { TimelineEventMarker, TimelineLanePoint, TimelineProps } from '../.
 import type { TopBarKpi, TopBarProps, TopBarSpeed } from '../../../ui/panels/core/top-bar/TopBar';
 import type { OutpostWaterRow, WaterPanelProps } from '../../../ui/panels/core/water-ledger/WaterPanel';
 
-const TICK_MINUTES = 15;
+type CoreStatus = 'ok' | 'degraded' | 'quarantined' | 'lost';
+
+function toCoreStatus(status: EntityStatus): CoreStatus {
+  return status === 'offline' ? 'degraded' : status;
+}
+const TICK_MINUTES = runtimeConfig.tickMinutes;
 const HISTORY_WINDOW = 16;
 
 function toSpeed(speed: number): TopBarSpeed {
@@ -24,11 +30,10 @@ function toSpeed(speed: number): TopBarSpeed {
   return 1;
 }
 
-function entityLabel(frame: Snapshot | null, entityId: string): string {
+function entityLabel(frame: Snapshot | null, entityId: string | null): string {
+  if (!entityId) return '';
   const entity = frame?.entities.find((item) => item.id === entityId);
-  if (!entity) return entityId;
-  const alias = frame?.preset?.aliases[entity.kind];
-  return alias ? entity.name : entity.name || entity.id;
+  return entity ? entity.name : entityId;
 }
 
 export function mapTopBarProps(
@@ -74,7 +79,7 @@ export function mapTopBarProps(
     {
       id: 'spice',
       label: coreCopy.core.topBar.spiceLabel,
-      value: `${frame.kpis.spice_delivered.toFixed(1)}${coreCopy.core.common.tonnesSuffix}`,
+      value: `${frame.kpis.spice_delivered_t.toFixed(1)}${coreCopy.core.common.tonnesSuffix}`,
       tone: 'spice',
     },
     {
@@ -92,15 +97,15 @@ export function mapTopBarProps(
     {
       id: 'flagged',
       label: coreCopy.core.topBar.flaggedLabel,
-      value: frame.flagged_tx.length,
-      tone: frame.flagged_tx.length > 0 ? 'warn' : 'neutral',
+      value: frame.kpis.flagged,
+      tone: frame.kpis.flagged > 0 ? 'warn' : 'neutral',
     },
   ];
 
   return {
     missionHealth: frame.kpis.mission_health,
     kpis,
-    simTime: frame.sim_time,
+    simTime: clock.simTime,
     tick: frame.tick,
     speed: toSpeed(clock.speed),
     playing: clock.playing,
@@ -136,7 +141,7 @@ export function mapThreatPanelProps(
     hotspotCells[id] = [hs.cell[0], hs.cell[1]];
     return {
       id,
-      cellLabel: `C${hs.cell[0]}:${hs.cell[1]}`,
+      cellLabel: hs.label ?? `C${hs.cell[0]}:${hs.cell[1]}`,
       probability: hs.p,
       etaMinutes: hs.eta_ticks * TICK_MINUTES,
       drivers: hs.drivers,
@@ -145,7 +150,7 @@ export function mapThreatPanelProps(
 
   const stormEvent = frame.active_events.find((ev) => ev.type === 'storm_front');
   const stormEta = stormEvent
-    ? Math.max(0, ((stormEvent.end_tick ?? frame.tick) - frame.tick) * TICK_MINUTES)
+    ? Math.max(0, (stormEvent.end - frame.tick) * TICK_MINUTES)
     : null;
 
   const alerts: ThreatAlert[] = frame.alerts.slice(0, 4).map((alert) => ({
@@ -159,7 +164,7 @@ export function mapThreatPanelProps(
     storm: {
       active: Boolean(stormEvent),
       etaMinutes: stormEta,
-      heading: typeof stormEvent?.params.origin === 'string' ? stormEvent.params.origin : undefined,
+      heading: typeof stormEvent?.params.edge === 'string' ? stormEvent.params.edge : undefined,
     },
     calibrated: !showUpperBound,
     selectedHotspotId,
@@ -189,9 +194,9 @@ export function mapWaterPanelProps(
       label: entity.name,
       tankKl: entity.tank_l ?? 0,
       capacityKl: entity.cap_l ?? 1000,
-      p10: entity.forecast_p10 ?? 0.5,
-      p50: entity.forecast_p50 ?? 0.5,
-      p90: entity.forecast_p90 ?? 0.5,
+      p10: entity.forecast?.p10 ?? 0.5,
+      p50: entity.forecast?.p50 ?? 0.5,
+      p90: entity.forecast?.p90 ?? 0.5,
       shortage: entity.shortage ?? false,
     }));
 
@@ -232,6 +237,7 @@ function isIntegrityAlert(alert: Alert): boolean {
     lower.includes('ledger') ||
     lower.includes('tamper') ||
     lower.includes('fraud') ||
+    lower.includes('flagged') ||
     lower.includes('quarantined')
   );
 }
@@ -254,9 +260,11 @@ export function mapIntegrityPanelProps(
     };
   }
 
-  // Recent ledger blocks derived from frame history (up to 10 blocks ending at head).
-  const blocks: LedgerBlockItem[] = [];
-  if (frames.length > 0) {
+  const blocks: LedgerBlockItem[] =
+    frame.chain.length > 0
+      ? frame.chain.slice(-10).map((block) => ({ index: block.index, hash: block.hash }))
+      : [];
+  if (blocks.length === 0 && frames.length > 0) {
     const endIdx = Math.min(frames.length - 1, frame.ledger_head.index);
     const startIdx = Math.max(0, endIdx - 9);
     for (let i = startIdx; i <= endIdx; i += 1) {
@@ -265,11 +273,10 @@ export function mapIntegrityPanelProps(
         blocks.push({ index: f.ledger_head.index, hash: f.ledger_head.hash });
       }
     }
-  } else {
+  } else if (blocks.length === 0) {
     blocks.push({ index: frame.ledger_head.index, hash: frame.ledger_head.hash });
   }
 
-  // Ensure first_bad block (e.g., block 255) is visibly shown in the block strip when compromised.
   if (
     frame.ledger_head.first_bad !== null &&
     !blocks.some((b) => b.index === frame.ledger_head.first_bad)
@@ -284,7 +291,10 @@ export function mapIntegrityPanelProps(
 
   const flaggedTransactions: IntegrityFlaggedTx[] = frame.flagged_tx.slice(0, 6).map((tx) => ({
     id: tx.id,
-    entityLabel: tx.reasons.includes('sensor_spoof') ? 'sensor-1' : 'vendor-3',
+    entityLabel:
+      entityLabel(frame, tx.from_id) ||
+      entityLabel(frame, tx.to_id) ||
+      `${tx.from_id ?? tx.to_id ?? ''}`,
     score: tx.score,
     reasons: tx.reasons,
     tick: tx.tick,
@@ -294,7 +304,12 @@ export function mapIntegrityPanelProps(
   const integrityAlerts = frame.alerts.filter(isIntegrityAlert);
   const breakAlert =
     integrityAlerts.find((a) => a.id.includes('tamper') || a.text.toLowerCase().includes('ledger break'))?.text ??
-    integrityAlerts.find((a) => a.id.includes('spoof') || a.text.toLowerCase().includes('spoof') || a.text.toLowerCase().includes('sensor-1'))?.text ??
+    integrityAlerts.find(
+      (a) =>
+        a.id.includes('spoof') ||
+        a.text.toLowerCase().includes('spoof') ||
+        a.text.toLowerCase().includes('flagged'),
+    )?.text ??
     null;
 
   const rankedEntities = [...frame.entities]
@@ -304,9 +319,9 @@ export function mapIntegrityPanelProps(
 
   const leaderboard: TrustLeaderboardRow[] = rankedEntities.map((entity) => ({
     id: entity.id,
-    label: entityLabel(frame, entity.id),
+    label: entityLabel(frame, entity.id) || entity.name,
     trust: entity.trust,
-    status: entity.status,
+    status: toCoreStatus(entity.status),
     history: collectEntityTrustHistory(frames, frame.tick, entity.id, entity.trust),
   }));
 
@@ -324,7 +339,7 @@ export function mapIntegrityPanelProps(
 
 export interface TimelineMappedResult
   extends Omit<TimelineProps, 'onSeek' | 'onTogglePlay' | 'onStepBack' | 'onStepForward' | 'onSelectMarker' | 'testId'> {
-  markerMeta: Record<string, { tick: number; entityId: string }>;
+  markerMeta: Record<string, { tick: number; entityId: string | null }>;
 }
 
 export function mapTimelineProps(
@@ -334,7 +349,7 @@ export function mapTimelineProps(
   fallbackTick: number,
   isMock: boolean,
 ): TimelineMappedResult {
-  const markerMeta: Record<string, { tick: number; entityId: string }> = {};
+  const markerMeta: Record<string, { tick: number; entityId: string | null }> = {};
   const markers: TimelineEventMarker[] = [];
   const seenTicks = new Set<string>();
 
@@ -376,14 +391,17 @@ export function mapTimelineProps(
       lane.push({
         tick: f.tick,
         forecast: peakRisk,
-        actual: f.tick <= currentTick ? Math.max(0, Math.min(1, peakRisk * 0.94 + (f.kpis.harvesters_lost > 0 ? 0.12 : 0))) : null,
+        actual:
+          f.tick <= currentTick
+            ? Math.max(0, Math.min(1, peakRisk * 0.94 + (f.kpis.harvesters_lost > 0 ? 0.12 : 0)))
+            : null,
       });
     }
   }
 
   return {
     minTick: clock.minTick,
-    maxTick: Math.max(clock.maxTick, frames.length > 0 ? frames.length - 1 : currentTick),
+    maxTick: Math.max(clock.maxTick, frames.length > 0 ? frames.length : currentTick),
     currentTick,
     playing: clock.playing,
     markers: markers.slice(0, 8),
@@ -464,6 +482,9 @@ function buildTelemetry(entity: EntityBase): EntityTelemetryField[] {
   if (entity.tank_l !== undefined && entity.cap_l !== undefined) {
     fields.push({ label: 'TANK', value: `${Math.round(entity.tank_l)}/${Math.round(entity.cap_l)}`, unit: coreCopy.core.common.kilolitresSuffix });
   }
+  if (entity.stock_kl !== undefined) {
+    fields.push({ label: 'STOCK', value: entity.stock_kl.toFixed(1), unit: coreCopy.core.common.kilolitresSuffix });
+  }
   if (entity.reading !== undefined) {
     fields.push({ label: 'READING', value: entity.reading.toFixed(2) });
   }
@@ -493,11 +514,13 @@ export function mapEntityCardProps(
       if (alert.text.toLowerCase().includes('spoof')) reasons.add('sensor_spoof');
       if (alert.text.toLowerCase().includes('ledger')) reasons.add('ledger_break');
       if (alert.text.toLowerCase().includes('phantom')) reasons.add('phantom_harvest');
+      if (alert.text.toLowerCase().includes('flagged')) reasons.add('flagged_tx');
     }
   }
   for (const tx of frame.flagged_tx) {
-    if (entity.kind === 'vendor' && entity.status !== 'ok') {
-      for (const r of tx.reasons) reasons.add(r);
+    if (tx.from_id === entity.id || tx.to_id === entity.id) {
+      reasons.add(tx.type);
+      for (const reason of tx.reasons) reasons.add(reason);
     }
   }
 
@@ -505,7 +528,7 @@ export function mapEntityCardProps(
     id: entity.id,
     name: entity.name,
     kindLabel: frame.preset?.aliases[entity.kind] ?? entity.kind,
-    status: entity.status,
+    status: toCoreStatus(entity.status),
     trust: entity.trust,
     trustHistory: collectEntityTrustHistory(frames, frame.tick, entity.id, entity.trust),
     reasonCodes: Array.from(reasons),
@@ -514,3 +537,5 @@ export function mapEntityCardProps(
 
   return { entity: data, isMock };
 }
+
+
