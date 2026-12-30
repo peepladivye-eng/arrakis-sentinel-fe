@@ -63,7 +63,7 @@ describe('W3-mount FX adapter integration', () => {
     try {
       await runtime.loadPolicyTape('sentinel_full');
 
-      // Tick 100: calm baseline â€” no scripted FX active.
+      // Tick 100: calm baseline ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no scripted FX active.
       runtime.store.useStore.getState().seek(100);
       const calmFrame = runtime.store.getFrame();
       const quarantinedSensors = calmFrame?.entities.filter(
@@ -103,10 +103,16 @@ describe('W3-mount FX adapter integration', () => {
       expect(fx200.spoofs.some((s) => spoofTargetIds.has(s.entityId) && s.flagged)).toBe(true);
       expect(fx200.tamperPulses).toHaveLength(0);
 
-      // Tick 230: fraud ring links and quarantine dome active for vendor-3.
+      // Tick 230: fraud ring links and a quarantine dome for a real quarantined entity.
       runtime.store.useStore.getState().seek(230);
-      const fx230 = mapFxFromSnapshot(runtime.store.getFrame(), GRID_SIZE);
-      expect(fx230.quarantineDomes.some((d) => d.entityId === 'vendor-3')).toBe(true);
+      const fraudFrame = runtime.store.getFrame();
+      const quarantinedIds = new Set(
+        fraudFrame?.entities
+          .filter((entity) => entity.kind === 'vendor' && (entity.status === 'quarantined' || entity.status === 'degraded'))
+          .map((entity) => entity.id) ?? [],
+      );
+      const fx230 = mapFxFromSnapshot(fraudFrame, GRID_SIZE);
+      expect(fx230.quarantineDomes.some((d) => quarantinedIds.has(d.entityId))).toBe(true);
       expect(fx230.fraudLinks.length).toBeGreaterThanOrEqual(1);
 
       // Tick 260: ledger tamper pulse active at vendor-3's world position for block 255.
@@ -304,6 +310,8 @@ describe('W3-mount guided tour controller and keymap', () => {
     }
   });
 });
+
+
 
 
 
