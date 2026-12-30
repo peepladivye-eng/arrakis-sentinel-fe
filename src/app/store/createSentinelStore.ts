@@ -1,7 +1,7 @@
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import type { PolicyName, Snapshot } from '../../api/types';
 import { runtimeConfig } from '../../config/runtime.config';
-import { TapeSource } from '../source/TapeSource';
+import { createBackendTapeSource } from '../source/backendTapes';
 import type { SnapshotSource, SourceError, SourceStatus } from '../source/types';
 import { toSourceError } from '../source/validateTape';
 import type {
@@ -32,11 +32,28 @@ const DEFAULT_LAYERS: LayersSlice = {
   imputed: false,
 };
 
+const MINUTES_PER_DAY = 1440;
+const MINUTES_PER_HOUR = 60;
+
+/**
+ * Formats integer sim minutes into the existing 'D<d> HH:MM' clock string.
+ * One tick equals runtimeConfig.tickMinutes (15) sim minutes (docs/CONTRACT.md section 1).
+ */
+export function formatSimMinutes(
+  minutes: number,
+  tickMinutes: number = runtimeConfig.tickMinutes,
+): string {
+  void tickMinutes;
+  const total = Math.max(0, Math.trunc(minutes));
+  const day = Math.floor(total / MINUTES_PER_DAY) + 1;
+  const remainder = total % MINUTES_PER_DAY;
+  const hh = String(Math.floor(remainder / MINUTES_PER_HOUR)).padStart(2, '0');
+  const mm = String(remainder % MINUTES_PER_HOUR).padStart(2, '0');
+  return `D${day} ${hh}:${mm}`;
+}
+
 function defaultSourceFactory(policy: PolicyName, targetTick: number): SnapshotSource {
-  return new TapeSource({
-    url: `${runtimeConfig.tapesPath}/${policy}.tape.gz`,
-    initialTick: targetTick,
-  });
+  return createBackendTapeSource({ policy, initialTick: targetTick });
 }
 
 export interface SentinelStoreBundle {
@@ -126,7 +143,7 @@ export function createSentinelStore(
     const bounds = activeSource?.getBounds?.() ?? null;
     const patch: Partial<ClockSlice> = {
       tick: frame.tick,
-      simTime: frame.sim_time,
+      simTime: formatSimMinutes(frame.sim_time),
     };
     if (bounds) {
       patch.totalTicks = bounds.totalTicks;
@@ -382,8 +399,7 @@ export function createSentinelStore(
           ? state
           : { selection: { ...state.selection, entityId } },
       ),
-    selectCell: (cell) =>
-      set((state) => ({ selection: { ...state.selection, cell } })),
+    selectCell: (cell) => set((state) => ({ selection: { ...state.selection, cell } })),
     selectTx: (selectedTxId) =>
       set((state) =>
         state.selection.selectedTxId === selectedTxId

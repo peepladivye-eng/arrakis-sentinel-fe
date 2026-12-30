@@ -1,5 +1,6 @@
 export {
   createSentinelStore,
+  formatSimMinutes,
   POLICY_ORDER,
   type SentinelStoreBundle,
 } from './createSentinelStore';
@@ -32,3 +33,4 @@ export type {
   FrameRefListener,
   CreateSentinelStoreOptions,
 } from './types';
+
