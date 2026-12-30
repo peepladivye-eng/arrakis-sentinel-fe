@@ -152,13 +152,12 @@ async function run(): Promise<void> {
         throw new Error(`Encountered ${consoleErrors.length} console/page error(s).`);
       }
 
-      console.log(`shots:world PASS Ã¢â‚¬â€ captured ${SHOTS.length} PNGs into ${OUT_DIR}`);
+      console.log(`shots:world PASS ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â captured ${SHOTS.length} PNGs into ${OUT_DIR}`);
     } finally {
       await browser.close();
     }
   } catch (error) {
-      if (consoleErrors.length > 0) { console.error('collected console/page errors:', consoleErrors); }
-    console.error('shots:world FAIL Ã¢â‚¬â€', error instanceof Error ? error.message : String(error));
+    console.error('shots:world FAIL ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â', error instanceof Error ? error.message : String(error));
     exitCode = 1;
   } finally {
     stopProcess(server);
