@@ -139,6 +139,7 @@ export class LiveBackendSource implements SnapshotSource {
 
   private lastIntegrityFrame: Record<string, unknown> | null = null;
   private lastWorldFrame: Snapshot | null = null;
+  private worldStatic: Record<string, unknown> | null = null;
 
   private readonly frameListeners = new Set<FrameListener>();
   private readonly statusListeners = new Set<StatusListener>();
@@ -192,12 +193,22 @@ export class LiveBackendSource implements SnapshotSource {
   }
 
   async connect(): Promise<void> {
-    // Connect both; integrity failure is non-fatal
+    // Fetch world static data (terrain grids, roster) via REST
+    try {
+      const worldRestUrl = backendConfig.worldRestUrl;
+      const res = await fetch(`${worldRestUrl}/api/world`);
+      if (res.ok) {
+        this.worldStatic = await res.json() as Record<string, unknown>;
+      }
+    } catch {
+      // Non-fatal — terrain falls back to seeded grids
+    }
+
+    // Connect both WebSockets; integrity failure is non-fatal
     await Promise.allSettled([
       this.worldSource.connect(),
       this.integritySource.connect(),
     ]);
-    // If world failed, re-throw its error
     if (this.worldStatus === 'error') {
       throw new Error(this.worldError?.message ?? 'World service connection failed');
     }
@@ -248,7 +259,7 @@ export class LiveBackendSource implements SnapshotSource {
   }
 
   getWorld(): Record<string, unknown> | null {
-    return null; // world static loaded separately via REST /api/world if needed
+    return this.worldStatic;
   }
 
   getFrames(): readonly Snapshot[] {
