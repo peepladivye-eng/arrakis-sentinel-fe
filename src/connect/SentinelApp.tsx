@@ -116,7 +116,8 @@ export function SentinelApp({ runtime = connectRuntime }: SentinelAppProps) {
     for (const e of frame.entities) { cx += e.pos[0]; cz += e.pos[1]; }
     cx /= frame.entities.length;
     cz /= frame.entities.length;
-    runtime.focusCell([Math.round(cx), Math.round(cz)], 40, 28);
+    // Brief delay so the terrain sampler is ready before computing ground Y
+    setTimeout(() => { runtime.focusCell([Math.round(cx), Math.round(cz)], 40, 28); }, 500);
   }, [tick, runtime]);
 
   // Connect to live backend or load tape on mount.
@@ -197,4 +198,5 @@ export function SentinelApp({ runtime = connectRuntime }: SentinelAppProps) {
     </div>
   );
 }
+
 

@@ -1,5 +1,5 @@
-/**
- * LiveBackendSource – joins the world-service WebSocket (:8001/ws) and the
+﻿/**
+ * LiveBackendSource â€“ joins the world-service WebSocket (:8001/ws) and the
  * integrity-service WebSocket (:8002/ws) into a single merged Snapshot stream.
  *
  * The world snapshot is the primary stream.  When an integrity frame arrives
@@ -43,7 +43,7 @@ function normalizeWorldFrame(raw: unknown): Snapshot {
       })
     : [];
 
-  // World frames don't carry integrity fields — add defaults so the store accepts them
+  // World frames don't carry integrity fields â€” add defaults so the store accepts them
   return {
     ...(raw as Record<string, unknown>),
     shipments,
@@ -93,7 +93,7 @@ function mergeIntegrity(
       }
     : {};
 
-  // Merge alerts — integrity alerts first, dedup by id
+  // Merge alerts â€” integrity alerts first, dedup by id
   const seenIds = new Set<string>();
   const integrityAlerts = Array.isArray(integrity.alerts)
     ? (integrity.alerts as Snapshot['alerts'])
@@ -140,6 +140,7 @@ export class LiveBackendSource implements SnapshotSource {
   private lastIntegrityFrame: Record<string, unknown> | null = null;
   private lastWorldFrame: Snapshot | null = null;
   private worldStatic: Record<string, unknown> | null = null;
+  private readonly frameBuffer: Snapshot[] = [];
 
   private readonly frameListeners = new Set<FrameListener>();
   private readonly statusListeners = new Set<StatusListener>();
@@ -166,7 +167,7 @@ export class LiveBackendSource implements SnapshotSource {
       ...wsOpts,
       url: options.integrityWsUrl ?? backendConfig.integrityWsUrl,
       skipValidation: true,
-      // Integrity connection failures are non-fatal — world stream still works.
+      // Integrity connection failures are non-fatal â€” world stream still works.
       onStatus: () => { /* ignore integrity status changes */ },
     });
 
@@ -175,6 +176,7 @@ export class LiveBackendSource implements SnapshotSource {
       const snapshot = normalizeWorldFrame(raw);
       this.lastWorldFrame = snapshot;
       const merged = mergeIntegrity(snapshot, this.lastIntegrityFrame);
+      this.frameBuffer.push(merged);
       for (const l of this.frameListeners) l(merged);
     });
 
@@ -201,7 +203,7 @@ export class LiveBackendSource implements SnapshotSource {
         this.worldStatic = await res.json() as Record<string, unknown>;
       }
     } catch {
-      // Non-fatal — terrain falls back to seeded grids
+      // Non-fatal â€” terrain falls back to seeded grids
     }
 
     // Connect both WebSockets; integrity failure is non-fatal
@@ -294,7 +296,7 @@ export class LiveBackendSource implements SnapshotSource {
   }
 
   getFrames(): readonly Snapshot[] {
-    return this.lastWorldFrame ? [this.lastWorldFrame] : [];
+    return this.frameBuffer;
   }
 
   getStatus(): SourceStatus {
@@ -318,3 +320,4 @@ export class LiveBackendSource implements SnapshotSource {
 export function createLiveBackendSource(options?: LiveBackendSourceOptions): LiveBackendSource {
   return new LiveBackendSource(options);
 }
+

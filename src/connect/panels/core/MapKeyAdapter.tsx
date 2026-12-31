@@ -3,20 +3,16 @@ import { MapKeyPanel } from '../../../ui/panels/core/map-key';
 import type { MapKeyItem } from '../../../ui/panels/core/map-key';
 import { connectRuntime } from '../../runtime';
 
-// Mock key items for now
 const items: MapKeyItem[] = [
-  { iconName: 'harvester-icon', label: 'Harvester' },
-  { iconName: 'outpost-icon', label: 'Outpost' },
-  { iconName: 'sensor-icon', label: 'Sensor' },
+  { iconName: 'entity-harvester', label: 'Harvester' },
+  { iconName: 'entity-outpost',   label: 'Outpost'   },
+  { iconName: 'entity-sensor',    label: 'Sensor'    },
+  { iconName: 'entity-carrier',   label: 'Carrier'   },
+  { iconName: 'alert-warning',    label: 'Risk zone' },
+  { iconName: 'shield-trusted',   label: 'Trust ring'},
 ];
 
 export function MapKeyAdapter({ panelId }: PanelComponentProps) {
   connectRuntime.store.useStore((s) => s.clock.tick);
-
-  return (
-    <MapKeyPanel
-      items={items}
-      testId={`panel-${panelId}`}
-    />
-  );
+  return <MapKeyPanel items={items} testId={`panel-${panelId}`} />;
 }
