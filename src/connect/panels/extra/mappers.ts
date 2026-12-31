@@ -10,6 +10,9 @@ function emptyMetrics(policy: Snapshot['policy']): PolicyImpactMetrics {
   return {
     policy,
     netProfit: 0,
+    grossYield: 0,
+    projectedCost: 0,
+    waterKl: 0,
     lossAvoided: 0,
     lossAvoidedCi95: null,
     harvestersLost: 0,
@@ -37,9 +40,16 @@ export function mapImpactPanelProps(
 
   // Only the loaded policy renders measured values; other columns stay empty
   // rather than showing invented counterfactuals (AGENTS.md F7 / F11).
+  const activeGross = ks?.revenue ?? 0;
+  const activeCost = (ks?.fuel ?? 0) + (ks?.replacement ?? 0) + (ks?.thumpers ?? 0) + (ks?.water_purchase ?? 0) + (ks?.shortage_penalty ?? 0) + (ks?.rescue ?? 0);
+  const activeWater = (ks?.water_per_kg ?? 0) * (kpis?.spice_delivered_t ?? 0) * 1000;
+
   const activeMetrics: PolicyImpactMetrics = {
     policy: activePolicy,
     netProfit: activeNet,
+    grossYield: activeGross,
+    projectedCost: activeCost,
+    waterKl: activeWater,
     lossAvoided: 0,
     lossAvoidedCi95: null,
     harvestersLost: activeLost,
