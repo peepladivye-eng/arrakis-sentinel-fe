@@ -80,7 +80,7 @@ export function TopBar({
   };
 
   return (
-    <Panel variant="default" data-testid={testId} className="h-full w-full">
+    <Panel variant="default" data-testid={testId} className="h-full w-full" contentClassName="px-4">
       {error ? (
         <PanelErrorState message={error} onRetry={onRetry} testId="top-bar-error" />
       ) : (

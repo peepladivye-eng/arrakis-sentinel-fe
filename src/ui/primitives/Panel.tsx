@@ -7,6 +7,7 @@ export interface PanelProps {
   action?: ReactNode;
   variant?: PanelVariant;
   className?: string;
+  contentClassName?: string;
   children?: ReactNode;
   'data-testid'?: string;
 }
@@ -22,6 +23,7 @@ export function Panel({
   action,
   variant = 'default',
   className = '',
+  contentClassName = 'p-3',
   children,
   'data-testid': testId,
 }: PanelProps) {
@@ -40,7 +42,7 @@ export function Panel({
           {action !== undefined && <div className="flex items-center gap-2">{action}</div>}
         </header>
       )}
-      <div className="flex-1 overflow-auto p-3">{children}</div>
+      <div className={`flex-1 overflow-auto ${contentClassName}`}>{children}</div>
     </section>
   );
 }

@@ -11,7 +11,7 @@ export const rolesConfig: Record<RoleName, LayoutConfig> = {
     referenceHeightPx: 844,
     mobileBreakpointPx: 640,
     regions: {
-      top:     { id: 'top',     heightPx: 56, visible: true,  panels: [{ id: 'top-bar', order: 0, heightPx: 56 }] },
+      top:     { id: 'top',     heightPx: 56, visible: true,  panels: [{ id: 'top-bar', order: 0 }] },
       left:    { id: 'left',    visible: false, panels: [] },
       right:   { id: 'right',   visible: false, panels: [] },
       bottom:  { id: 'bottom',  heightPx: 72, visible: true,  panels: [{ id: 'timeline',       order: 0, heightPx: 72 }] },

@@ -82,7 +82,7 @@ export function Shell({ role, tick, visibleOverlays }: ShellProps) {
             <div
               data-region="bottom"
               style={bottom.heightPx !== undefined ? { height: `${bottom.heightPx}px` } : undefined}
-              className="mx-auto flex w-full max-w-3xl shrink-0 flex-col"
+              className="flex w-full shrink-0 flex-col"
             >
               {sortedPanels(bottom).map(renderPanel)}
             </div>
