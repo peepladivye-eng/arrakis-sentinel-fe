@@ -1,4 +1,4 @@
-import { keymapConfig, type KeyBinding } from '../config/keymap.config';
+﻿import { keymapConfig, type KeyBinding } from '../config/keymap.config';
 import { cycleQualityTier } from '../config/quality.config';
 import type { RoleName } from '../layout/roles.config';
 import type { ConnectRuntime } from './runtime';
@@ -136,8 +136,22 @@ export function executeKeyAction(action: string, runtime: ConnectRuntime): boole
     case 'toggleShortcuts':
       state.toggleFlag('shortcutsOpen');
       return true;
-    default:
-      return false;
+    case 'injectStorm':
+      runtime.getActiveSource()?.inject?.('storm_front', {});
+      return true;
+    case 'injectWorm':
+      runtime.getActiveSource()?.inject?.('worm_surge', {});
+      return true;
+    case 'injectFraud':
+      runtime.getActiveSource()?.inject?.('fraud_burst', {});
+      return true;
+    case 'injectSpoof':
+      runtime.getActiveSource()?.inject?.('sensor_spoof', {});
+      return true;
+    case 'injectTamper':
+      runtime.getActiveSource()?.inject?.('ledger_tamper', {});
+      return true;
+    default:      return false;
   }
 }
 

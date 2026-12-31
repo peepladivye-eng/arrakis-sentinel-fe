@@ -109,7 +109,7 @@ export function mapTopBarProps(
     tick: frame.tick,
     speed: toSpeed(clock.speed),
     playing: clock.playing,
-    policy: frame.policy,
+    policy: frame.policy as import('../../../ui/panels/core/top-bar/TopBar').TopBarPolicy,
     role,
     isMock,
   };

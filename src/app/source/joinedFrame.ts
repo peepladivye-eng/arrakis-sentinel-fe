@@ -1,4 +1,4 @@
-import { assertValidGridBase64 } from '../../api/decode';
+﻿import { assertValidGridBase64 } from '../../api/decode';
 import type {
   PolicyName,
   Snapshot,
@@ -10,6 +10,7 @@ export const VALID_POLICIES: ReadonlySet<string> = new Set<string>([
   'baseline',
   'sentinel_no_trust',
   'sentinel_full',
+  'collect',
 ]);
 
 export const VALID_ENTITY_KINDS: ReadonlySet<string> = new Set<string>([
@@ -298,7 +299,7 @@ export function validateBlockAt(raw: unknown, path: string): void {
 
 /**
  * Structural validation of one joined Snapshot frame (docs/CONTRACT.md section 1).
- * Shared by mock tapes, backend world frames, and joined frames Ã¢â‚¬â€ one validation core.
+ * Shared by mock tapes, backend world frames, and joined frames ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â one validation core.
  */
 export function validateJoinedFrameAt(raw: unknown, prefix: string): void {
   if (!isRecord(raw)) failAt(prefix, 'expected a Snapshot object.');

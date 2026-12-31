@@ -1,4 +1,4 @@
-import type { PolicyName, Snapshot, TapeMeta } from '../../api/types';
+﻿import type { PolicyName, Snapshot, TapeMeta } from '../../api/types';
 
 export type SourceMode = 'tape' | 'live';
 
@@ -72,6 +72,7 @@ export interface SnapshotSource {
   connect(): Promise<void>;
   onFrame(listener: FrameListener): () => void;
   control(command: ControlCommand): void;
+  inject?(eventType: string, params: Record<string, unknown>): void;
   close(): void;
   onStatus?(listener: StatusListener): () => void;
   onError?(listener: ErrorListener): () => void;

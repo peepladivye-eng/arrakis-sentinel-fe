@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import { copy } from '../../../../config/copy';
 import { coreCopy } from '../../../../config/copy/core.en';
 import { shellCopy } from '../../../../config/copy/shell.en';
@@ -85,7 +85,7 @@ export function TopBar({
       ) : (
         <div className="flex h-full items-center justify-between gap-3 overflow-hidden">
 
-          {/* ── LEFT: Brand + mock badge + role ── */}
+          {/* â”€â”€ LEFT: Brand + mock badge + role â”€â”€ */}
           <div className="flex shrink-0 items-center gap-2">
             <div className="flex items-center gap-1.5">
               <RegistryIcon name="brand-dark" width={18} height={18} aria-hidden="true" />
@@ -112,7 +112,7 @@ export function TopBar({
             <PanelEmptyState message={coreCopy.core.topBar.empty} testId="top-bar-empty" />
           ) : (
             <>
-              {/* ── CENTER: Health gauge + KPIs ── */}
+              {/* â”€â”€ CENTER: Health gauge + KPIs â”€â”€ */}
               <div className="flex min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden">
                 <div
                   className="flex shrink-0 items-center"
@@ -130,7 +130,7 @@ export function TopBar({
                 </div>
               </div>
 
-              {/* ── RIGHT: Clock · Play/Speed · Policy · Actions ── */}
+              {/* â”€â”€ RIGHT: Clock Â· Play/Speed Â· Policy Â· Actions â”€â”€ */}
               <div className="flex shrink-0 items-center gap-2">
 
                 {/* Mission clock */}
@@ -163,7 +163,7 @@ export function TopBar({
                         tone="spice"
                         onClick={() => onSpeedChange?.(opt.value)}
                         className="px-1.5 py-0.5"
-                        title={keyHint ? `${opt.value}× (${keyHint})` : `${opt.value}×`}
+                        title={keyHint ? `${opt.value}Ã— (${keyHint})` : `${opt.value}Ã—`}
                       >
                         <span className="tabular-nums">{opt.value}{coreCopy.core.topBar.speedFormat}</span>
                       </Chip>

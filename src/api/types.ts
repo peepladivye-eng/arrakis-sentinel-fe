@@ -1,5 +1,5 @@
-/**
- * Joined backend contract â€” single source of truth for all frame types (AGENTS.md F8).
+﻿/**
+ * Joined backend contract Ã¢â‚¬â€ single source of truth for all frame types (AGENTS.md F8).
  * Matches .kiro/specs/backend-tapes-integration/design.md Section 1.
  */
 
@@ -228,11 +228,12 @@ export interface ModelState {
 export interface PresetInfo {
   name: string;
   aliases: Record<string, string>;
-  hazard?: string;
-  currency?: string;
+  hazard?: string; // backend sends as required, kept optional for mock compat
+  currency?: string; // backend sends as required, kept optional for mock compat
 }
 
 export interface Snapshot {
+  service?: 'world' | 'integrity';
   tick: number;
   sim_time: number; // integer sim minutes
   speed: number;

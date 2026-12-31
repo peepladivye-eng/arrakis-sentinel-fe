@@ -31,6 +31,18 @@ function asNumber(v: unknown): number {
 function normalizeWorldFrame(raw: unknown): Snapshot {
   if (!isRecord(raw)) return raw as Snapshot;
 
+  // Zero-fill missing integrity KPIs so the frame always has the full contract shape.
+  const rawKpis = isRecord(raw.kpis) ? raw.kpis : {};
+  const kpis = {
+    ...rawKpis,
+    fraud_loss:     rawKpis.fraud_loss     ?? 0,
+    flagged:        rawKpis.flagged        ?? 0,
+    blocked:        rawKpis.blocked        ?? 0,
+    escrow_held:    rawKpis.escrow_held    ?? 0,
+    escrow_released:rawKpis.escrow_released?? 0,
+    escrow_frozen:  rawKpis.escrow_frozen  ?? 0,
+  };
+
   // Fix shipments: Pydantic serialises the `from` alias as `from_` in some versions
   const shipments = Array.isArray(raw.shipments)
     ? raw.shipments.map((s) => {
@@ -46,6 +58,7 @@ function normalizeWorldFrame(raw: unknown): Snapshot {
   // World frames don't carry integrity fields â€” add defaults so the store accepts them
   return {
     ...(raw as Record<string, unknown>),
+    kpis,
     shipments,
     flagged_tx: Array.isArray(raw.flagged_tx) ? raw.flagged_tx : [],
     ledger_head: isRecord(raw.ledger_head)

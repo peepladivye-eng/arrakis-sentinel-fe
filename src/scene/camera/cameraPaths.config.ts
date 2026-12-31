@@ -1,4 +1,4 @@
-import { worldConfig } from '../../config/world.config';
+﻿import { worldConfig } from '../../config/world.config';
 
 export type Vec3Tuple = readonly [number, number, number];
 
@@ -52,8 +52,8 @@ export const cameraPathsConfig: {
   readonly paths: Readonly<Record<CameraPathId, CameraPathDefinition>>;
 } = {
   limits: {
-    defaultPosition: [0, 34, 48],
-    defaultTarget: [0, 2, 0],
+    defaultPosition: [0, 55, 70],
+    defaultTarget: [0, 0, 0],
     minDistance: worldConfig.camera.minDistance,
     maxDistance: worldConfig.camera.maxDistance,
     minHeightAboveGround: worldConfig.camera.minHeightAboveGround,

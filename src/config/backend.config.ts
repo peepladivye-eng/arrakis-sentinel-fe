@@ -12,16 +12,31 @@ const WORLD_PORT = 8001;
 const INTEGRITY_PORT = 8002;
 const WS_HOST = import.meta.env.VITE_API_HOST ?? 'localhost';
 
+function trimTrailingSlash(url: string): string {
+  return url.replace(/\/+$/, '');
+}
+
+function toWsUrl(httpUrl: string): string {
+  return `${trimTrailingSlash(httpUrl).replace(/^http/, 'ws')}/ws`;
+}
+
+const worldRestUrl = trimTrailingSlash(
+  import.meta.env.VITE_WORLD_URL ?? `http://${WS_HOST}:${WORLD_PORT}`,
+);
+const integrityRestUrl = trimTrailingSlash(
+  import.meta.env.VITE_INTEGRITY_URL ?? `http://${WS_HOST}:${INTEGRITY_PORT}`,
+);
+
 export const backendConfig = {
   tapeMode: 'live' as TapeMode,
 
   // Live WebSocket endpoints
-  worldWsUrl: `ws://${WS_HOST}:${WORLD_PORT}/ws`,
-  integrityWsUrl: `ws://${WS_HOST}:${INTEGRITY_PORT}/ws`,
+  worldWsUrl: toWsUrl(worldRestUrl),
+  integrityWsUrl: toWsUrl(integrityRestUrl),
 
   // Live REST endpoints
-  worldRestUrl: `http://${WS_HOST}:${WORLD_PORT}`,
-  integrityRestUrl: `http://${WS_HOST}:${INTEGRITY_PORT}`,
+  worldRestUrl,
+  integrityRestUrl,
 
   // Static tape endpoints (backend/mock modes)
   worldTapeUrl: (policy: string): string => `/tapes/world-${policy}.json.gz`,

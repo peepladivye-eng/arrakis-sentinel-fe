@@ -58,11 +58,11 @@ export function mapImpactPanelProps(
     shortageExposure: activeShortage,
   };
 
-  const policies: [PolicyImpactMetrics, PolicyImpactMetrics, PolicyImpactMetrics] = [
+  const policies = [
     activePolicy === 'baseline' ? activeMetrics : emptyMetrics('baseline'),
     activePolicy === 'sentinel_no_trust' ? activeMetrics : emptyMetrics('sentinel_no_trust'),
     activePolicy === 'sentinel_full' ? activeMetrics : emptyMetrics('sentinel_full'),
-  ];
+  ] as const;
 
   const a = connectCopy.connect.impact.defaultAssumptions;
   const assumptionsSource = finalFrame?.assumptions;
@@ -175,7 +175,7 @@ export function mapReplayPanelProps(
     const f = frames[i];
     if (!f) continue;
     const sensor =
-      f.entities.find((e) => e.id === 'SEN-10') ?? f.entities.find((e) => e.kind === 'sensor');
+      f.entities.find((e) => e.kind === 'sensor') ?? f.entities.find((e) => e.kind === 'sensor');
     const harv =
       (harvesterId ? f.entities.find((e) => e.id === harvesterId) : undefined) ??
       f.entities.find((e) => e.kind === 'harvester');
@@ -234,7 +234,7 @@ export function mapLedgerEditorProps(
         index: block.index,
         hash: block.hash,
         prevHash: prev?.hash ?? '0'.repeat(16),
-        ownerId: bad ? 'vendor-3' : 'sensor-1',
+        ownerId: bad ? (frame?.entities.find(e => e.kind === 'vendor')?.id ?? 'vendor') : (frame?.entities.find(e => e.kind === 'sensor')?.id ?? 'sensor'),
         payloadSummary:
           editedBlocks[block.index] ??
           (bad ? connectCopy.connect.ledger.tamperedSummary : connectCopy.connect.ledger.verifiedSummary),
@@ -255,7 +255,7 @@ export function mapLedgerEditorProps(
         index: f.ledger_head.index,
         hash: f.ledger_head.hash,
         prevHash: prev?.ledger_head.hash ?? '0000000000000000',
-        ownerId: bad ? 'vendor-3' : 'sensor-1',
+        ownerId: bad ? (frame?.entities.find(e => e.kind === 'vendor')?.id ?? 'vendor') : (frame?.entities.find(e => e.kind === 'sensor')?.id ?? 'sensor'),
         payloadSummary:
           editedBlocks[f.ledger_head.index] ??
           (bad ? connectCopy.connect.ledger.tamperedSummary : connectCopy.connect.ledger.verifiedSummary),

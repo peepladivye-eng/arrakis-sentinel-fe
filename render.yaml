@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: arrakis-sentinel
+    runtime: static
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_WORLD_URL
+        value: https://arrakis-sentinel-world.onrender.com
+      - key: VITE_INTEGRITY_URL
+        value: https://arrakis-sentinel-integrity.onrender.com
