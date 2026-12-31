@@ -1,6 +1,7 @@
-import type { ComponentType } from 'react';
+﻿import type { ComponentType } from 'react';
 import type { PanelId, RegionId } from './layout.config';
 import type { PanelMeta } from './panelMeta';
+import { PlaceholderPanel } from '../ui/panels/PlaceholderPanel';
 import type { PanelComponentProps } from '../ui/panels/PlaceholderPanel';
 
 export type { PanelMeta } from './panelMeta';
@@ -37,7 +38,17 @@ export function buildPanelRegistry(modules: Record<string, Partial<PanelMeta>>):
     registry[meta.id] = meta.component;
   }
 
-  return { registry, metaList, metaById };
+  // Wrap registry in Proxy to return PlaceholderPanel for missing IDs
+  const registryWithFallback = new Proxy(registry, {
+    get(target, prop) {
+      if (typeof prop === 'string' && prop in target) {
+        return target[prop as PanelId];
+      }
+      return PlaceholderPanel;
+    },
+  });
+
+  return { registry: registryWithFallback, metaList, metaById };
 }
 
 const built = buildPanelRegistry(metaModules);
