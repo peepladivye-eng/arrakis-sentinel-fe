@@ -231,10 +231,27 @@ export class LiveBackendSource implements SnapshotSource {
 
   /** Send control commands to the world service (flat format expected by backend). */
   control(command: ControlCommand): void {
+    // Map frontend control actions to the backend's supported action names.
+    // Backend supports: play, pause, step, speed, reset, set_policy, set_seed, seek
+    let action = command.action;
+    let value = command.value;
+
+    if (action === 'step_back') {
+      // Backend has no step_back; seek to previous tick instead.
+      const currentTick = this.lastWorldFrame?.tick ?? 0;
+      action = 'seek';
+      value = Math.max(0, currentTick - 1);
+    } else if (action === 'scrub') {
+      action = 'seek';
+    } else if (action === 'set_policy') {
+      // Policy changes go through the backend's set_policy action.
+      // The store will also create a new source; we just forward the command here.
+    }
+
     this.worldSource.sendRaw({
       type: 'control',
-      action: command.action,
-      ...(command.value !== undefined ? { value: command.value } : {}),
+      action,
+      ...(value !== undefined ? { value } : {}),
     });
   }
 
@@ -245,6 +262,20 @@ export class LiveBackendSource implements SnapshotSource {
       event: eventType,
       params,
     });
+  }
+
+  getBounds() {
+    if (!this.lastWorldFrame) return null;
+    const tick = this.lastWorldFrame.tick;
+    const meta = this.getMeta();
+    if (!meta) return null;
+    return {
+      meta,
+      totalTicks: tick,
+      minTick: 0,
+      maxTick: tick,
+      policy: this.lastWorldFrame.policy as PolicyName,
+    };
   }
 
   getMeta(): TapeMeta | null {

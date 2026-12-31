@@ -265,6 +265,16 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
   };
 
   const loadPolicyTape = async (policy: PolicyName): Promise<void> => {
+    // In live mode, send a set_policy control command to the existing source
+    // instead of tearing it down and reconnecting.
+    if (effectiveTapeMode === 'live' && activeSource) {
+      activeSource.control({ action: 'set_policy', value: policy });
+      store.useStore.setState((state) => ({
+        policy: { ...state.policy, active: policy },
+      }));
+      notifyWorldListeners();
+      return;
+    }
     await store.useStore.getState().setPolicy(policy);
     notifyWorldListeners();
   };
