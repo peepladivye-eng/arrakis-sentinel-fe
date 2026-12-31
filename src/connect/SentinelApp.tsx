@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+﻿import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { SourceErrorBanner } from '../app/source';
 import { connectCopy } from '../config/copy/connect.en';
 import { keymapConfig } from '../config/keymap.config';
@@ -105,6 +105,20 @@ export function SentinelApp({ runtime = connectRuntime }: SentinelAppProps) {
   // Bind data-driven keymap shortcuts.
   useEffect(() => bindKeymap(runtime), [runtime]);
 
+  // Auto-fly camera to entity centroid on first live frame.
+  const autoFlownRef = useRef(false);
+  useEffect(() => {
+    if (autoFlownRef.current) return;
+    const frame = runtime.store.getFrame();
+    if (!frame || frame.entities.length === 0) return;
+    autoFlownRef.current = true;
+    let cx = 0, cz = 0;
+    for (const e of frame.entities) { cx += e.pos[0]; cz += e.pos[1]; }
+    cx /= frame.entities.length;
+    cz /= frame.entities.length;
+    runtime.focusCell([Math.round(cx), Math.round(cz)], 40, 28);
+  }, [tick, runtime]);
+
   // Connect to live backend or load tape on mount.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -183,3 +197,4 @@ export function SentinelApp({ runtime = connectRuntime }: SentinelAppProps) {
     </div>
   );
 }
+
