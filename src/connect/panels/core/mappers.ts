@@ -1,4 +1,4 @@
-import type { Alert, EntityBase, EntityStatus, PolicyName, Snapshot } from '../../../api/types';
+﻿import type { Alert, EntityBase, EntityStatus, PolicyName, Snapshot } from '../../../api/types';
 import type { ClockSlice } from '../../../app/store';
 import { coreCopy } from '../../../config/copy/core.en';
 import { runtimeConfig } from '../../../config/runtime.config';
@@ -131,6 +131,7 @@ export function mapThreatPanelProps(
       selectedHotspotId,
       alerts: [],
       isMock,
+      upperBound: true,
       hotspotCells: {},
     };
   }
@@ -145,6 +146,7 @@ export function mapThreatPanelProps(
       probability: hs.p,
       etaMinutes: hs.eta_ticks * TICK_MINUTES,
       drivers: hs.drivers,
+      score: 0,
     };
   });
 

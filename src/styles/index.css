@@ -1,4 +1,4 @@
-@import './tokens.css';
+﻿@import './tokens.css';
 @import './presentation.css';
 
 @tailwind base;
@@ -6,6 +6,10 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Interactive focus ring (design page 2 — always equals spice) */
+    --accent-interactive: var(--spice);
+  }
   html,
   body,
   #root {

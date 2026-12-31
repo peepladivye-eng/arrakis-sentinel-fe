@@ -208,7 +208,7 @@ describe('design-sync icon importer', () => {
     expect(keys).toContain('water');
     expect(keys).toContain('spice');
     expect(keys).toContain('shield-check');
-    expect(keys.length).toBe(31);
+    expect(keys.length).toBe(32);
   });
 
   it('normalizes SVGs: strips ids, enforces viewBox 24, rewrites fills/strokes to currentColor', () => {
@@ -263,6 +263,7 @@ describe('design-sync icon importer', () => {
       'brand-recessed',
       'clock-utc',
       'close',
+      'crosshair',
       'entity-carrier',
       'entity-depot',
       'entity-harvester',
@@ -294,7 +295,7 @@ describe('design-sync icon importer', () => {
     }
 
     const formatted = formatIconReport(report);
-    expect(formatted).toContain('Missing icons (28)');
+    expect(formatted).toContain('Missing icons (29)');
     expect(formatted).toContain('Extra icons ignored (1): extra-badge');
   });
 });

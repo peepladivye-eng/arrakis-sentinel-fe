@@ -1,23 +1,25 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { ThreatPanel } from './ThreatPanel';
-import { threatPanelFixture } from './ThreatPanel.fixtures';
+import { createThreatPanelFixture } from './ThreatPanel.fixtures';
 
 export function ThreatPanelKitEntry() {
-  const [calibrated, setCalibrated] = useState(threatPanelFixture.calibrated);
-  const [selectedId, setSelectedId] = useState<string | null>(
-    threatPanelFixture.hotspots[0]?.id ?? null,
-  );
-
+  const fixture = createThreatPanelFixture();
+  const [calibrated, setCalibrated] = useState(fixture.calibrated);
+  const [upperBound, setUpperBound] = useState(fixture.upperBound);
+  const [selected, setSelected] = useState<string | null>(null);
   return (
-    <div className="max-w-[340px]">
+    <div className="max-w-[380px]">
       <ThreatPanel
-        hotspots={threatPanelFixture.hotspots}
-        storm={threatPanelFixture.storm}
+        hotspots={fixture.hotspots}
+        storm={fixture.storm}
         calibrated={calibrated}
-        selectedHotspotId={selectedId}
-        alerts={threatPanelFixture.alerts}
+        upperBound={upperBound}
+        selectedHotspotId={selected}
+        alerts={fixture.alerts}
+        isMock
         onToggleCalibration={setCalibrated}
-        onSelectHotspot={setSelectedId}
+        onToggleUpperBound={setUpperBound}
+        onSelectHotspot={setSelected}
       />
     </div>
   );
@@ -25,5 +27,5 @@ export function ThreatPanelKitEntry() {
 
 export const id = 'core-threat-panel';
 export const title = 'Core: ThreatPanel';
-export const order = 20;
+export const order = 10;
 export const component = ThreatPanelKitEntry;

@@ -1,4 +1,4 @@
-export {
+﻿export {
   TopBar,
   type TopBarKpi,
   type TopBarPolicy,
@@ -23,16 +23,20 @@ export {
 
 export {
   WaterPanel,
+  type ForecastPoint,
   type OutpostWaterRow,
+  type WaterForecastProps,
   type WaterPanelProps,
 } from './water-ledger/WaterPanel';
 export {
   createWaterPanelFixture,
   waterPanelFixture,
+  type WaterForecastFixture,
 } from './water-ledger/WaterPanel.fixtures';
 
 export {
   IntegrityPanel,
+  type FraudPattern,
   type IntegrityFlaggedTx,
   type IntegrityPanelProps,
   type LedgerBlockItem,
@@ -71,6 +75,7 @@ export {
   EntityCard,
   type EntityCardData,
   type EntityCardProps,
+  type EntityQuickAction,
   type EntityTelemetryField,
 } from './entity-card/EntityCard';
 export {

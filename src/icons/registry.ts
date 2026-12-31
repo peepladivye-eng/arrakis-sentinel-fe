@@ -1,8 +1,9 @@
-import { createElement, type ComponentType, type SVGProps } from 'react';
+﻿import { createElement, type ComponentType, type SVGProps } from 'react';
 
 export type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 export type IconName =
+  // Original set
   | 'play'
   | 'pause'
   | 'shield-check'
@@ -13,6 +14,9 @@ export type IconName =
   | 'activity'
   | 'layers'
   | 'close'
+  // ui lane addition
+  | 'crosshair'
+  // main lane additions (foundation)
   | 'brand-dark'
   | 'brand-recessed'
   | 'brand-projector'

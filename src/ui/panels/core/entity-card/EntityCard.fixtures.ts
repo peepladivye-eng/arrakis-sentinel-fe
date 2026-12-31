@@ -1,4 +1,4 @@
-import { createSeededRng } from '../shared/seeded';
+﻿import { createSeededRng } from '../shared/seeded';
 import type { EntityCardData } from './EntityCard';
 
 export function createEntityCardFixture(seed = 2027): EntityCardData {
@@ -17,6 +17,17 @@ export function createEntityCardFixture(seed = 2027): EntityCardData {
     trust: latest,
     trustHistory: history,
     reasonCodes: ['ledger_break', 'phantom_harvest', 'escrow_hold'],
+    entityArtIcon: 'layers',
+    route: 'VENDOR / ESCROW',
+    gpsHours: 126.4,
+    cargoTonnes: 18.6,
+    fuelPercent: 67,
+    lastFixLabel: 'Last fix 14:32:18 UTC \u00b7 Link nominal',
+    quickActions: [
+      { id: 'focus-map', icon: 'activity', label: 'Focus on map' },
+      { id: 'inspect-tape', icon: 'layers', label: 'Inspect tape' },
+      { id: 'view-ledger', icon: 'shield-check', label: 'View ledger' },
+    ],
     telemetry: [
       { label: 'Last Tick', value: 154 },
       { label: 'Flagged TX', value: 4 },

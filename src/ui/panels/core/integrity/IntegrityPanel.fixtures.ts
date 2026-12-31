@@ -1,8 +1,8 @@
-import { createSeededRng } from '../shared/seeded';
+﻿import { createSeededRng } from '../shared/seeded';
 import type {
+  FraudPattern,
   IntegrityFlaggedTx,
   LedgerBlockItem,
-  TrustLeaderboardRow,
 } from './IntegrityPanel';
 
 export interface IntegrityPanelFixture {
@@ -10,7 +10,9 @@ export interface IntegrityPanelFixture {
   headHash: string;
   firstBadIndex: number | null;
   flaggedTransactions: readonly IntegrityFlaggedTx[];
-  leaderboard: readonly TrustLeaderboardRow[];
+  fraudPatterns: readonly FraudPattern[];
+  monitoredCount: number;
+  flaggedCount: number;
   breakAlert: string | null;
 }
 
@@ -29,70 +31,34 @@ export function createIntegrityPanelFixture(
 ): IntegrityPanelFixture {
   const rng = createSeededRng(seed);
   const broken = options.broken ?? true;
-  const startBlock = 408;
-  const blocks: LedgerBlockItem[] = Array.from({ length: 8 }, (_, idx) => ({
+  const startBlock = 180;
+  const blocks: LedgerBlockItem[] = Array.from({ length: 5 }, (_, idx) => ({
     index: startBlock + idx,
     hash: makeHash(rng),
+    ok: broken && idx >= 3 ? false : true,
   }));
-  const firstBadIndex = broken ? 412 : null;
+  const firstBadIndex = broken ? 183 : null;
   const headHash = blocks[blocks.length - 1]?.hash ?? '000000000000';
 
-  const flaggedTransactions: IntegrityFlaggedTx[] = [
-    {
-      id: 'TX-8841',
-      entityLabel: 'Vendor K7',
-      score: 0.91,
-      reasons: ['phantom_harvest', 'mass_balance'],
-      tick: 152,
-      amountSolari: 4200,
-    },
-    {
-      id: 'TX-8837',
-      entityLabel: 'Broker M2',
-      score: 0.74,
-      reasons: ['wash_cycle', 'ring'],
-      tick: 149,
-      amountSolari: 1950,
-    },
-    {
-      id: 'TX-8829',
-      entityLabel: 'Harvester H4',
-      score: 0.63,
-      reasons: ['fuel_theft'],
-      tick: 144,
-      amountSolari: 680,
-    },
+  const fraudPatterns: FraudPattern[] = [
+    { code: 'F01', label: 'Duplicate payout', state: 'flagged' },
+    { code: 'F02', label: 'Ghost load', state: 'monitored' },
+    { code: 'F03', label: 'Route mismatch', state: 'clear' },
+    { code: 'F04', label: 'Fuel variance', state: 'monitored' },
+    { code: 'F05', label: 'Sensor drift', state: 'flagged' },
+    { code: 'F06', label: 'Mass imbalance', state: 'clear' },
+    { code: 'F07', label: 'Escrow gap', state: 'clear' },
+    { code: 'F08', label: 'Clock skew', state: 'monitored' },
+    { code: 'F09', label: 'Ring collusion', state: 'clear' },
   ];
 
-  const leaderboard: TrustLeaderboardRow[] = [
-    {
-      id: 'ent-dep-1',
-      label: 'Depot Alpha',
-      trust: 0.94,
-      status: 'ok',
-      history: [0.9, 0.91, 0.92, 0.92, 0.93, 0.94],
-    },
-    {
-      id: 'ent-ref-2',
-      label: 'Refinery North',
-      trust: 0.87,
-      status: 'ok',
-      history: [0.88, 0.87, 0.86, 0.87, 0.87, 0.87],
-    },
-    {
-      id: 'ent-h4',
-      label: 'Harvester H4',
-      trust: 0.51,
-      status: 'degraded',
-      history: [0.85, 0.81, 0.74, 0.66, 0.57, 0.51],
-    },
-    {
-      id: 'ent-k7',
-      label: 'Vendor K7',
-      trust: 0.24,
-      status: 'quarantined',
-      history: [0.86, 0.79, 0.62, 0.45, 0.31, 0.24],
-    },
+  const flaggedCount = fraudPatterns.filter((p) => p.state === 'flagged').length;
+  const monitoredCount = fraudPatterns.filter((p) => p.state === 'monitored').length;
+
+  const flaggedTransactions: IntegrityFlaggedTx[] = [
+    { id: 'ESC-0183', entityLabel: 'Carrier C-12', score: 0.91, reasons: ['phantom_harvest', 'mass_balance'], tick: 260, amountSolari: 52000 },
+    { id: 'RING-04', entityLabel: 'Louvain ring C-4', score: 0.74, reasons: ['ring', 'ledger_break'], tick: 248 },
+    { id: 'MASS-06', entityLabel: 'Mass balance', score: 0.63, reasons: ['mass_balance'], tick: 241 },
   ];
 
   return {
@@ -100,8 +66,10 @@ export function createIntegrityPanelFixture(
     headHash,
     firstBadIndex,
     flaggedTransactions,
-    leaderboard,
-    breakAlert: broken ? 'Ledger break at block 412, Vendor K7 quarantined' : null,
+    fraudPatterns,
+    monitoredCount,
+    flaggedCount,
+    breakAlert: broken ? 'ESC-0183 fails verification; publishing is blocked.' : null,
   };
 }
 

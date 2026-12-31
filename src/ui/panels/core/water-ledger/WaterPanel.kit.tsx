@@ -1,24 +1,24 @@
-import { useState } from 'react';
-import { WaterPanel } from './WaterPanel';
-import { waterPanelFixture } from './WaterPanel.fixtures';
+﻿import { WaterPanel } from './WaterPanel';
+import { createWaterPanelFixture } from './WaterPanel.fixtures';
 
 export function WaterPanelKitEntry() {
-  const [selectedId, setSelectedId] = useState<string | null>(
-    waterPanelFixture[1]?.id ?? null,
-  );
-
+  const fixture = createWaterPanelFixture();
   return (
-    <div className="max-w-[340px]">
+    <div className="max-w-[420px]">
       <WaterPanel
-        outposts={waterPanelFixture}
-        selectedOutpostId={selectedId}
-        onSelectOutpost={setSelectedId}
+        reserveKl={fixture.reserveKl}
+        reserveStatus={fixture.reserveStatus}
+        forecastPoints={fixture.forecastPoints}
+        watchKl={fixture.watchKl}
+        floorKl={fixture.floorKl}
+        horizonHours={fixture.horizonHours}
+        isMock
       />
     </div>
   );
 }
 
-export const id = 'core-water-panel';
-export const title = 'Core: WaterPanel';
-export const order = 30;
+export const id = 'core-water-forecast';
+export const title = 'Core: WaterForecast';
+export const order = 20;
 export const component = WaterPanelKitEntry;
