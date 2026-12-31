@@ -37,3 +37,4 @@ export {
   type WorldBackendTape,
 } from './backendTapes';
 export { validateJoinedFrameAt } from './joinedFrame';
+export { LiveBackendSource, createLiveBackendSource, type LiveBackendSourceOptions } from './LiveBackendSource';

@@ -105,18 +105,17 @@ export function SentinelApp({ runtime = connectRuntime }: SentinelAppProps) {
   // Bind data-driven keymap shortcuts.
   useEffect(() => bindKeymap(runtime), [runtime]);
 
-  // Load default tape (or ?tape=/same-origin-path) on mount.
+  // Connect to live backend or load tape on mount.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requestedTape = params.get('tape');
-    const loadPromise =
-      requestedTape && isSameOriginTapeUrl(requestedTape)
-        ? runtime.loadTapeUrl(requestedTape, 'sentinel_full')
-        : runtime.loadPolicyTape('sentinel_full');
-
-    void loadPromise.catch(() => {
-      // Failure is recorded in clock.error and displayed via SourceErrorBanner.
-    });
+    // ?tape= override always loads a local tape (dev/test use)
+    if (requestedTape && isSameOriginTapeUrl(requestedTape)) {
+      void runtime.loadTapeUrl(requestedTape, 'sentinel_full').catch(() => {});
+      return;
+    }
+    // Live mode: trigger source creation by setting the policy (connects WS)
+    void runtime.loadPolicyTape('sentinel_full').catch(() => {});
   }, [runtime]);
 
   const visibleOverlays = useMemo<readonly PanelId[]>(() => {

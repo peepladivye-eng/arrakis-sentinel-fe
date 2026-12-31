@@ -109,6 +109,12 @@ export class LiveSource implements SnapshotSource {
     };
   }
 
+  sendRaw(payload: unknown): void {
+    if (this.closed) return;
+    if (!this.socket || this.socket.readyState !== 1) return;
+    this.socket.send(JSON.stringify(payload));
+  }
+
   control(command: ControlCommand): void {
     if (this.closed) return;
     if (!this.socket || this.socket.readyState !== 1) return;
@@ -269,7 +275,9 @@ export class LiveSource implements SnapshotSource {
     }
 
     if (parsed.type === 'snapshot') {
-      if (!isValidSnapshot(parsed.payload)) {
+      // Accept both `payload` (fake server / legacy) and `data` (real backend).
+      const snap = parsed.payload ?? parsed.data;
+      if (!isValidSnapshot(snap)) {
         this.emitError({
           code: 'INVALID_SHAPE',
           message: 'WebSocket snapshot payload failed schema validation.',
@@ -277,15 +285,16 @@ export class LiveSource implements SnapshotSource {
         return;
       }
       for (const listener of this.frameListeners) {
-        listener(parsed.payload);
+        listener(snap);
       }
       return;
     }
 
-    if (parsed.type === 'event' && isRecord(parsed.payload)) {
+    const eventPayload = parsed.payload ?? parsed.data;
+    if (parsed.type === 'event' && isRecord(eventPayload)) {
       this.onEvent?.({
-        type: typeof parsed.payload.type === 'string' ? parsed.payload.type : 'event',
-        payload: parsed.payload,
+        type: typeof eventPayload.type === 'string' ? eventPayload.type : 'event',
+        payload: eventPayload,
       });
     }
   }

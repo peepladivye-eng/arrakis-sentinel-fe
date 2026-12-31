@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { copy } from '../../../config/copy';
 import { keymapConfig } from '../../../config/keymap.config';
+import { backendConfig } from '../../../config/backend.config';
 import type { PanelComponentProps } from '../../../ui/panels/PlaceholderPanel';
 import { TopBar } from '../../../ui/panels/core/top-bar/TopBar';
 import { RoleSwitch } from '../../../ui/panels/extra/role-switch/RoleSwitch';
 import { PresentationToggle } from '../../../ui/panels/extra/presentation-toggle/PresentationToggle';
 import { Chip, Kbd } from '../../../ui/primitives';
+import { shellCopy } from '../../../config/copy/shell.en';
 import { connectRuntime } from '../../runtime';
 import { mapTopBarProps } from './mappers';
 
@@ -23,8 +25,21 @@ export function TopBarAdapter({ panelId, tick, role }: PanelComponentProps) {
 
   const impactKey = keymapConfig.find((entry) => entry.action === 'toggleImpact')?.key ?? 'I';
 
+  const isLive = backendConfig.tapeMode === 'live';
+
   const actionsSlot = (
     <div className="flex items-center gap-1.5">
+      {/* Source badge: LIVE (green) or TAPE (muted) */}
+      <span
+        className="hidden shrink-0 items-center gap-1 rounded px-2 py-0.5 font-mono text-xs xl:inline-flex"
+        style={isLive
+          ? { background: 'var(--semantic-surface-status-nominal)', border: '1px solid var(--semantic-status-nominal)', color: 'var(--semantic-status-nominal)' }
+          : { background: 'var(--semantic-surface-chrome)', border: '1px solid var(--semantic-accent-interactive)', color: 'var(--semantic-text-secondary)' }
+        }
+      >
+        <span>{shellCopy.header.sourceLabel}</span>
+        <span>{isLive ? shellCopy.header.liveBadge : shellCopy.header.tapeBadge}</span>
+      </span>
       <RoleSwitch
         value={activeRole}
         onChange={(nextRole) => connectRuntime.store.useStore.getState().setRole(nextRole)}

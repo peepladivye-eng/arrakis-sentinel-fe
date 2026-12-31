@@ -6,6 +6,7 @@ import {
   buildBackendIntegrityTapeUrl,
   createBackendTapeSource,
   buildBackendWorldTapeUrl,
+  createLiveBackendSource,
   TapeSource,
   type SnapshotSource,
 } from '../app/source';
@@ -95,9 +96,13 @@ export interface CreateConnectRuntimeOptions {
  * seeded mock tapes stay reachable via ?tape= overrides and tests.
  */
 export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}): ConnectRuntime {
+  // If a fetchImpl is injected (test override), use backend tape mode regardless of config.
+  const effectiveTapeMode =
+    options.fetchImpl !== undefined ? 'backend' : backendConfig.tapeMode;
+
   const getTapeUrl =
     options.getTapeUrl ??
-    (backendConfig.tapeMode === 'mock'
+    (effectiveTapeMode === 'mock'
       ? (policy: PolicyName) => buildMockTapeUrl(policy)
       : (policy: PolicyName) => buildBackendTapeUrl(policy));
   const worldListeners = new Set<() => void>();
@@ -135,13 +140,21 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
     });
   };
 
+  const makeLiveSource = (): SnapshotSource => {
+    return createLiveBackendSource();
+  };
+
   const store = createSentinelStore({
     initialPolicy: options.initialPolicy ?? 'sentinel_full',
     sourceFactory: (policy, targetTick) => {
-      const source =
-        backendConfig.tapeMode === 'mock'
-          ? makeTapeSource(getTapeUrl(policy), targetTick)
-          : makeBackendSource(policy, targetTick);
+      let source: SnapshotSource;
+      if (effectiveTapeMode === 'live') {
+        source = makeLiveSource();
+      } else if (effectiveTapeMode === 'mock') {
+        source = makeTapeSource(getTapeUrl(policy), targetTick);
+      } else {
+        source = makeBackendSource(policy, targetTick);
+      }
       activeSource = source;
       source.onStatus?.((status) => {
         if (status === 'ready') {
@@ -257,6 +270,11 @@ export function createConnectRuntime(options: CreateConnectRuntimeOptions = {}):
   };
 
   const isActiveTapeMock = (): boolean => {
+    if (effectiveTapeMode === 'live') {
+      // In live mode, only report non-mock once we actually have a live frame.
+      const frame = store.getFrame();
+      return frame === null;
+    }
     const meta = activeSource?.getMeta?.() ?? null;
     const frame = store.getFrame();
     if (!meta && !frame) return true;
