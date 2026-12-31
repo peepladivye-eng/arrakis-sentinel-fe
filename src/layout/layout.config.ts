@@ -70,7 +70,7 @@ export const layoutConfig: LayoutConfig = {
     },
     left: {
       id: 'left',
-      widthPx: 340,
+      widthPx: 280,
       visible: true,
       panels: [
         { id: 'threat-oracle', order: 0, heightFraction: 0.35 },
@@ -79,7 +79,7 @@ export const layoutConfig: LayoutConfig = {
     },
     right: {
       id: 'right',
-      widthPx: 360,
+      widthPx: 300,
       visible: true,
       panels: [
         { id: 'water-reserves',  order: 0, heightFraction: 0.25 },
@@ -90,7 +90,7 @@ export const layoutConfig: LayoutConfig = {
     },
     bottom: {
       id: 'bottom',
-      heightPx: 160,
+      heightPx: 140,
       visible: true,
       panels: [
         { id: 'map-key',  order: 0, heightPx: 40 },
@@ -99,8 +99,8 @@ export const layoutConfig: LayoutConfig = {
     },
     floating: {
       id: 'floating',
-      visible: true,
-      panels: [{ id: 'event-dock', order: 0, widthPx: 1200, heightPx: 88 }],
+      visible: false,
+      panels: [{ id: 'event-dock', order: 0, widthPx: 600, heightPx: 72 }],
     },
     overlay: {
       id: 'overlay',
