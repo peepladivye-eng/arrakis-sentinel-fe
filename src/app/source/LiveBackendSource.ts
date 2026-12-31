@@ -28,6 +28,33 @@ function asNumber(v: unknown): number {
   return typeof v === 'number' ? v : 0;
 }
 
+function normalizeWorldFrame(raw: unknown): Snapshot {
+  if (!isRecord(raw)) return raw as Snapshot;
+
+  // Fix shipments: Pydantic serialises the `from` alias as `from_` in some versions
+  const shipments = Array.isArray(raw.shipments)
+    ? raw.shipments.map((s) => {
+        if (!isRecord(s)) return s;
+        // from_ is the Python field name; `from` is the alias the frontend expects
+        if ('from_' in s && !('from' in s)) {
+          return { ...s, from: s['from_'] };
+        }
+        return s;
+      })
+    : [];
+
+  // World frames don't carry integrity fields — add defaults so the store accepts them
+  return {
+    ...(raw as Record<string, unknown>),
+    shipments,
+    flagged_tx: Array.isArray(raw.flagged_tx) ? raw.flagged_tx : [],
+    ledger_head: isRecord(raw.ledger_head)
+      ? raw.ledger_head
+      : { index: 0, hash: 'live', ok: true, first_bad: null },
+    chain: Array.isArray(raw.chain) ? raw.chain : [],
+  } as unknown as Snapshot;
+}
+
 function mergeIntegrity(
   world: Snapshot,
   integrity: Record<string, unknown> | null,
@@ -126,6 +153,7 @@ export class LiveBackendSource implements SnapshotSource {
     this.worldSource = new LiveSource({
       ...wsOpts,
       url: options.worldWsUrl ?? backendConfig.worldWsUrl,
+      skipValidation: true,
       onStatus: (s, e) => {
         this.worldStatus = s;
         this.worldError = e;
@@ -136,12 +164,14 @@ export class LiveBackendSource implements SnapshotSource {
     this.integritySource = new LiveSource({
       ...wsOpts,
       url: options.integrityWsUrl ?? backendConfig.integrityWsUrl,
+      skipValidation: true,
       // Integrity connection failures are non-fatal — world stream still works.
       onStatus: () => { /* ignore integrity status changes */ },
     });
 
     // World frames are primary
-    this.worldSource.onFrame((snapshot) => {
+    this.worldSource.onFrame((raw) => {
+      const snapshot = normalizeWorldFrame(raw);
       this.lastWorldFrame = snapshot;
       const merged = mergeIntegrity(snapshot, this.lastIntegrityFrame);
       for (const l of this.frameListeners) l(merged);

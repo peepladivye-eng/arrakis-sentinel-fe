@@ -1,3 +1,4 @@
+import type { Snapshot } from '../../api/types';
 import type {
   ControlCommand,
   ErrorListener,
@@ -24,6 +25,8 @@ export interface LiveSourceOptions {
   onStatus?: StatusListener;
   setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   clearTimer?: (id: ReturnType<typeof setTimeout>) => void;
+  /** Skip schema validation on incoming snapshots (use for live backend that sends partial frames). */
+  skipValidation?: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -47,6 +50,7 @@ export class LiveSource implements SnapshotSource {
   private readonly random: () => number;
   private readonly webSocketFactory: (url: string) => WebSocket;
   private readonly onEvent?: (event: LiveEventMessage) => void;
+  private readonly skipValidation: boolean;
   private readonly setTimer: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
   private readonly clearTimer: (id: ReturnType<typeof setTimeout>) => void;
 
@@ -72,6 +76,7 @@ export class LiveSource implements SnapshotSource {
     this.random = options.random ?? (() => 0.5);
     this.webSocketFactory = options.webSocketFactory ?? ((url) => new WebSocket(url));
     this.onEvent = options.onEvent;
+    this.skipValidation = options.skipValidation ?? false;
     this.setTimer = options.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = options.clearTimer ?? ((id) => clearTimeout(id));
     if (options.onStatus) {
@@ -277,7 +282,7 @@ export class LiveSource implements SnapshotSource {
     if (parsed.type === 'snapshot') {
       // Accept both `payload` (fake server / legacy) and `data` (real backend).
       const snap = parsed.payload ?? parsed.data;
-      if (!isValidSnapshot(snap)) {
+      if (!this.skipValidation && !isValidSnapshot(snap)) {
         this.emitError({
           code: 'INVALID_SHAPE',
           message: 'WebSocket snapshot payload failed schema validation.',
@@ -285,7 +290,7 @@ export class LiveSource implements SnapshotSource {
         return;
       }
       for (const listener of this.frameListeners) {
-        listener(snap);
+        listener(snap as Snapshot);
       }
       return;
     }
