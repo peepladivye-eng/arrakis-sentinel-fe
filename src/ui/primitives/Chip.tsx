@@ -9,6 +9,7 @@ export interface ChipProps {
   onClick?: () => void;
   children: ReactNode;
   className?: string;
+  title?: string;
 }
 
 const activeToneClasses: Record<ChipTone, string> = {
@@ -30,6 +31,7 @@ export function Chip({
   onClick,
   children,
   className = '',
+  title,
 }: ChipProps) {
   const interactive = onClick !== undefined;
   const baseClasses = `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-xs transition-colors duration-fast ease-out ${
@@ -38,11 +40,11 @@ export function Chip({
 
   if (interactive) {
     return (
-      <button type="button" disabled={disabled} onClick={onClick} className={baseClasses}>
+      <button type="button" title={title} disabled={disabled} onClick={onClick} className={baseClasses}>
         {children}
       </button>
     );
   }
 
-  return <span className={baseClasses}>{children}</span>;
+  return <span title={title} className={baseClasses}>{children}</span>;
 }

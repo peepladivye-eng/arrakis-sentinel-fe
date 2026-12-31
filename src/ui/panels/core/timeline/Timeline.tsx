@@ -1,7 +1,7 @@
 import { scaleLinear } from 'd3-scale';
 import { line as d3Line } from 'd3-shape';
 import { coreCopy } from '../../../../config/copy/core.en';
-import { Badge, IconButton, Kbd, Panel } from '../../../primitives';
+import { Badge, IconButton, Panel } from '../../../primitives';
 import { severityIcon, severityTone, type CoreAlertSeverity } from '../shared/format';
 import { getShortcutKey } from '../shared/keymap';
 import { PanelEmptyState, PanelErrorState } from '../shared/state';
@@ -100,9 +100,9 @@ export function Timeline({
       ) : (
         <div className="flex h-full flex-col justify-between gap-1.5">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <IconButton
-                icon="close"
+                icon="playback"
                 label={`${coreCopy.core.timeline.stepBack} (${backKey})`}
                 size="sm"
                 onClick={onStepBack}
@@ -121,19 +121,18 @@ export function Timeline({
                 size="sm"
                 onClick={onStepForward}
               />
-              <div className="ml-1 hidden items-center gap-1 sm:flex">
-                {backKey && <Kbd size="sm">{backKey}</Kbd>}
-                {playKey && <Kbd size="sm">{playKey}</Kbd>}
-                {forwardKey && <Kbd size="sm">{forwardKey}</Kbd>}
-              </div>
             </div>
 
             <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
               {isMock && <Badge tone="neutral">{coreCopy.core.common.mockLabel}</Badge>}
-              <span className="text-text-dim">{coreCopy.core.timeline.forecastLabel}</span>
-              <span className="text-spice">—</span>
-              <span className="text-text-dim">{coreCopy.core.timeline.actualLabel}</span>
-              <span className="text-water">—</span>
+              <span className="flex items-center gap-1 text-text-dim">
+                <span className="text-spice">—</span>
+                {coreCopy.core.timeline.forecastLabel}
+              </span>
+              <span className="flex items-center gap-1 text-text-dim">
+                <span className="text-water">—</span>
+                {coreCopy.core.timeline.actualLabel}
+              </span>
               <span className="text-text">
                 {coreCopy.core.common.tickPrefix}
                 {clampedTick} / {maxTick}

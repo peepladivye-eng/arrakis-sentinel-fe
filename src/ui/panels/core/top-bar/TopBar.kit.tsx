@@ -9,7 +9,7 @@ export function TopBarKitEntry() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="h-[56px] w-full">
+      <div className="h-[52px] w-full">
         <TopBar
           missionHealth={topBarFixture.missionHealth}
           kpis={topBarFixture.kpis}

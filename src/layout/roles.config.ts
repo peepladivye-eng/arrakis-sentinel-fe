@@ -11,7 +11,7 @@ export const rolesConfig: Record<RoleName, LayoutConfig> = {
     referenceHeightPx: 844,
     mobileBreakpointPx: 640,
     regions: {
-      top:     { id: 'top',     heightPx: 56, visible: true,  panels: [{ id: 'top-bar', order: 0 }] },
+      top:     { id: 'top',     heightPx: 52, visible: true,  panels: [{ id: 'top-bar', order: 0 }] },
       left:    { id: 'left',    visible: false, panels: [] },
       right:   { id: 'right',   visible: false, panels: [] },
       bottom:  { id: 'bottom',  heightPx: 72, visible: true,  panels: [{ id: 'timeline',       order: 0, heightPx: 72 }] },
@@ -31,7 +31,7 @@ export const rolesConfig: Record<RoleName, LayoutConfig> = {
     referenceWidthPx: 1920,
     referenceHeightPx: 1080,
     regions: {
-      top:     { id: 'top',     heightPx: 56, visible: true,  panels: [{ id: 'top-bar', order: 0, heightPx: 56 }] },
+      top:     { id: 'top',     heightPx: 52, visible: true,  panels: [{ id: 'top-bar', order: 0, heightPx: 52 }] },
       left:    { id: 'left',    widthPx: 420, visible: true,  panels: [
         { id: 'integrity',          order: 0, heightFraction: 0.5 },
         { id: 'fraud-reason-codes', order: 1, heightFraction: 0.5 },

@@ -64,9 +64,9 @@ export const layoutConfig: LayoutConfig = {
   regions: {
     top: {
       id: 'top',
-      heightPx: 56,
+      heightPx: 52,
       visible: true,
-      panels: [{ id: 'top-bar', order: 0, heightPx: 56 }],
+      panels: [{ id: 'top-bar', order: 0, heightPx: 52 }],
     },
     left: {
       id: 'left',
